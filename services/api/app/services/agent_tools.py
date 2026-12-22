@@ -99,3 +99,52 @@ def _create_fallback_diagnostic_canvas() -> Image.Image:
     return img
 
 
+def burn_annotations_onto_frame(
+    frame_base64: str | None,
+    annotations: list[SpatialAnnotation],
+    session_id: str,
+) -> tuple[Path, str]:
+    """Renders AR spatial bounding boxes & labels directly onto a PNG diagnostic snapshot."""
+    if frame_base64:
+        raw = frame_base64.split(",")[-1]
+        img = Image.open(io.BytesIO(base64.b64decode(raw))).convert("RGB")
+    else:
+        img = _create_fallback_diagnostic_canvas()
+
+    w, h = img.size
+    draw = ImageDraw.Draw(img)
+
+    palette = {
+        "info": (34, 211, 238),     # Cyan
+        "caution": (251, 191, 36),  # Amber
+        "critical": (244, 63, 94),  # Crimson
+    }
+
+    for ann in annotations:
+        ymin, xmin, ymax, xmax = ann.box_2d
+        x0 = int((min(xmin, xmax) / 1000) * w)
+        y0 = int((min(ymin, ymax) / 1000) * h)
+        x1 = int((max(xmin, xmax) / 1000) * w)
+        y1 = int((max(ymin, ymax) / 1000) * h)
+        color = palette.get(ann.severity, (34, 211, 238))
+
+        draw.rectangle([x0, y0, x1, y1], outline=color, width=4)
+        # Corner ticks for precision HUD aesthetic
+        corner = max(12, min(24, (x1 - x0) // 4, (y1 - y0) // 4))
+        draw.line([(x0, y0), (x0 + corner, y0)], fill=(255, 255, 255), width=4)
+        draw.line([(x0, y0), (x0, y0 + corner)], fill=(255, 255, 255), width=4)
+        draw.line([(x1, y1), (x1 - corner, y1)], fill=(255, 255, 255), width=4)
+        draw.line([(x1, y1), (x1, y1 - corner)], fill=(255, 255, 255), width=4)
+
+        label_y = max(4, y0 - 24)
+        label_text = f" {ann.label} "
+        text_w = max(80, len(label_text) * 7)
+        draw.rectangle([x0, label_y, min(w - 4, x0 + text_w), label_y + 20], fill=color)
+        draw.text((x0 + 4, label_y + 4), label_text, fill=(10, 13, 18))
+
+    filename = f"snap_{session_id}_{uuid.uuid4().hex[:6]}.png"
+    out_path = settings.storage_dir / "snapshots" / filename
+    img.save(out_path, format="PNG")
+    return out_path, f"/api/artifacts/snapshots/{filename}"
+
+

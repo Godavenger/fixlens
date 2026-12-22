@@ -380,3 +380,72 @@ class SessionHub:
             )
             return
 
+        if etype == "demo.trigger":
+            scenario = event.get("scenario", "router_hardware")
+            if scenario == "safety_halt":
+                prompt = "Inspect exposed live DC wire hazard near the power rail"
+            elif scenario == "desktop_hud":
+                room.record.scenario = "desktop_hud"
+                room.record.title = "OBS Studio & Windows Network HUD Fix"
+                room.record.activeManualId = "desktop-net-obs"
+                room.record.steps = build_scenario_steps("desktop_hud")
+                await self.broadcast_state(session_id)
+                prompt = "Analyze my OBS Studio output encoder settings on desktop screen"
+            else:
+                room.record.scenario = "router_hardware"
+                room.record.title = "NetCore AX6000 Hardware Repair"
+                room.record.activeManualId = "router-ax6000"
+                room.record.steps = build_scenario_steps("router_hardware")
+                await self.broadcast_state(session_id)
+                prompt = "My router has a blinking amber light and won't connect to internet"
+
+            citations = manual_rag_service.search(prompt, manual_id=room.record.activeManualId)
+            result = await self.demo_provider.analyze_turn(
+                user_text=prompt,
+                frame_base64=room.latest_frame_b64,
+                manual_citations=citations,
+                current_steps=room.record.steps,
+                scenario=room.record.scenario,
+            )
+            await self._dispatch_turn_result(room, result, "demo_replay")
+            return
+
+        if etype == "user.text_turn":
+            text = str(event.get("text", "")).strip()
+            if not text:
+                return
+            await self.broadcast(
+                session_id,
+                {
+                    "type": "ai.transcript",
+                    "id": f"usr-{uuid.uuid4().hex[:7]}",
+                    "role": "user",
+                    "text": text,
+                    "final": True,
+                    "timestampMs": int(time.time() * 1000),
+                },
+            )
+            citations = manual_rag_service.search(text, manual_id=room.record.activeManualId)
+            provider, fallback = self._select_provider(room.record.provider)
+            effective_mode: ProviderMode = provider.mode
+            try:
+                result = await provider.analyze_turn(
+                    user_text=text,
+                    frame_base64=room.latest_frame_b64,
+                    manual_citations=citations,
+                    current_steps=room.record.steps,
+                    scenario=room.record.scenario,
+                )
+            except Exception as exc:
+                fallback = f"{provider.mode} unavailable ({exc.__class__.__name__}) — seamlessly failed over to Deterministic Demo Replay."
+                effective_mode = "demo_replay"
+                result = await self.demo_provider.analyze_turn(
+                    user_text=text,
+                    frame_base64=room.latest_frame_b64,
+                    manual_citations=citations,
+                    current_steps=room.record.steps,
+                    scenario=room.record.scenario,
+                )
+            await self._dispatch_turn_result(room, result, effective_mode, fallback)
+            return
+

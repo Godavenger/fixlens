@@ -152,3 +152,60 @@ export function LandingPage({
             </form>
           </div>
 
+          {/* Right Live Schematic Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="surface-card workbench-grid relative overflow-hidden rounded-2xl p-5 shadow-2xl">
+              <div className="flex items-center justify-between pb-3 font-mono-tech text-[11px] text-[var(--text-secondary)]">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                  LIVE SPATIAL RETICLE ENGINE
+                </span>
+                <span>2D BBOX [0..1000]</span>
+              </div>
+
+              <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0A0F18] p-4">
+                <div className="grid grid-cols-3 gap-3 py-5">
+                  <div className="relative rounded-lg border-2 border-cyan-400 bg-cyan-500/15 p-3 text-center">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-cyan-400 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold text-slate-950">
+                      [S1] WAN 2.5G
+                    </span>
+                    <Wifi className="mx-auto mt-1 h-6 w-6 text-cyan-300" />
+                    <div className="mt-1 font-mono-tech text-[10px] text-cyan-200">SEAT LATCH</div>
+                  </div>
+                  <div className="rounded-lg border border-white/15 bg-slate-900/70 p-3 text-center">
+                    <Layers className="mx-auto mt-1 h-6 w-6 text-slate-400" />
+                    <div className="mt-1 font-mono-tech text-[10px] text-slate-400">LAN 1–4</div>
+                  </div>
+                  <div className="relative rounded-lg border-2 border-dashed border-rose-500 bg-rose-500/15 p-3 text-center">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-rose-500 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold text-white">
+                      HAZARD GUARD
+                    </span>
+                    <ShieldAlert className="mx-auto mt-1 h-6 w-6 text-rose-400" />
+                    <div className="mt-1 font-mono-tech text-[10px] text-rose-200">12V RAIL</div>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 font-mono-tech text-[11px] text-slate-300">
+                  <span>Citation: NetCore AX6000 p. 11</span>
+                  <span className="text-emerald-400">41ms · Verified</span>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center font-mono-tech text-[11px]">
+                <div className="rounded-lg bg-[var(--bg-elevated)] p-2.5">
+                  <div className="text-sm font-bold text-[var(--accent-cyan)]">95%</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">Shared Core</div>
+                </div>
+                <div className="rounded-lg bg-[var(--bg-elevated)] p-2.5">
+                  <div className="text-sm font-bold text-[var(--accent-emerald)]">2x AI</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">Cloud + Local</div>
+                </div>
+                <div className="rounded-lg bg-[var(--bg-elevated)] p-2.5">
+                  <div className="text-sm font-bold text-[var(--accent-amber)]">PDF</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">RAG + Export</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+

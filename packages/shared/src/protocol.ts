@@ -86,3 +86,53 @@ export const ToolNameSchema = z.enum([
 ]);
 export type ToolName = z.infer<typeof ToolNameSchema>;
 
+export const ClientToServerEventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("session.config"),
+    provider: ProviderModeSchema,
+    manualId: z.string().optional(),
+    surface: SurfaceSchema,
+    scenario: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("media.frame"),
+    timestampMs: z.number(),
+    mimeType: z.literal("image/jpeg"),
+    dataBase64: z.string(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+  z.object({
+    type: z.literal("media.audio_chunk"),
+    pcm16Base64: z.string(),
+    sampleRate: z.literal(16000),
+  }),
+  z.object({
+    type: z.literal("user.text_turn"),
+    text: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("step.confirm_request"),
+    stepIndex: z.number().int().nonnegative(),
+  }),
+  z.object({
+    type: z.literal("safety.acknowledge"),
+  }),
+  z.object({
+    type: z.literal("device.command"),
+    target: z.enum(["android", "desktop", "all"]),
+    action: DeviceCommandActionSchema,
+    value: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal("tool.approve"),
+    toolCallId: z.string(),
+    approved: z.boolean(),
+  }),
+  z.object({
+    type: z.literal("demo.trigger"),
+    scenario: z.enum(["router_hardware", "desktop_hud", "safety_halt"]),
+  }),
+]);
+export type ClientToServerEvent = z.infer<typeof ClientToServerEventSchema>;
+

@@ -75,3 +75,36 @@ export async function uploadManualPdf(
   return res.json();
 }
 
+export async function createSession(opts: {
+  title: string;
+  surface: Surface;
+  provider: ProviderMode;
+  manualId?: string;
+  scenario?: string;
+}): Promise<SessionRecordDto> {
+  const res = await fetch(getApiUrl("/api/sessions"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...opts, isGuest: true }),
+  });
+  if (!res.ok) throw new Error("Could not create session");
+  return res.json();
+}
+
+export async function joinSessionByCode(
+  pairingCode: string,
+  surface: Surface,
+  role: "viewer" | "camera_source" = "camera_source"
+): Promise<SessionRecordDto> {
+  const res = await fetch(getApiUrl("/api/sessions/join"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pairingCode, surface, role }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Invalid pairing code");
+  }
+  return res.json();
+}
+

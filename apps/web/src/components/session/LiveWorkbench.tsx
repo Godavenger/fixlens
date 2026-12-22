@@ -409,3 +409,105 @@ export function LiveWorkbench({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [sendWs]);
 
+  const handleSendText = (textOverride?: string) => {
+    const text = (textOverride ?? inputText).trim();
+    if (!text) return;
+    sendWs({ type: "user.text_turn", text });
+    if (!textOverride) setInputText("");
+  };
+
+  const handleProviderChange = (next: ProviderMode) => {
+    setProvider(next);
+    setFallbackNotice(null);
+    sendWs({
+      type: "session.config",
+      provider: next,
+      manualId: activeManualId,
+      surface,
+    });
+  };
+
+  const handleToggleVoice = () => {
+    const SpeechRec =
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      handleSendText("My router has a blinking amber light and won't connect");
+      return;
+    }
+    const recognition = new (SpeechRec as new () => {
+      lang: string;
+      interimResults: boolean;
+      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+      onend: () => void;
+      start: () => void;
+    })();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    setListening(true);
+    recognition.onresult = (event) => {
+      const spoken = event.results[0]?.[0]?.transcript;
+      if (spoken) handleSendText(spoken);
+    };
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
+
+  const handleToggleTorch = async (next: boolean) => {
+    setTorchOn(next);
+    await setLocalTorch(next, streamRef.current);
+    sendWs({
+      type: "device.command",
+      target: "all",
+      action: "toggle_torch",
+      value: next,
+    });
+  };
+
+  const handleToggleElectronHud = async () => {
+    const next = !hudEnabled;
+    if (window.fixlensDesktop) {
+      const applied = await window.fixlensDesktop.toggleHudOverlay(next);
+      setHudEnabled(applied);
+    } else {
+      setHudEnabled(next);
+      setTranscript((prev) => [
+        ...prev,
+        {
+          id: `sys-hud-${Date.now()}`,
+          role: "system",
+          text: next
+            ? "Desktop AR HUD preview active. Run inside the Electron Desktop App (`npm run dev:desktop`) to float this overlay click-through above external OS windows."
+            : "Desktop AR HUD paused.",
+          timestampMs: Date.now(),
+        },
+      ]);
+    }
+  };
+
+  const handleManualSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ragQuery.trim()) return;
+    const hits = await searchManuals(ragQuery.trim(), activeManualId);
+    setRagResults(hits);
+  };
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPdf(true);
+    try {
+      const uploaded = await uploadManualPdf(file, file.name.replace(/\.pdf$/i, ""));
+      setManuals((prev) => [uploaded, ...prev]);
+      setActiveManualId(uploaded.id);
+      sendWs({
+        type: "session.config",
+        provider,
+        manualId: uploaded.id,
+        surface,
+      });
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
+

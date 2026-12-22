@@ -668,3 +668,85 @@ export function LiveWorkbench({
         </div>
       )}
 
+      {/* Main Split Workbench */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
+        {/* Left/Main Stage: Live Video + Spatial AR Overlay */}
+        <section className="flex min-h-0 flex-col border-b border-[var(--border-hairline)] lg:col-span-7 lg:border-b-0 lg:border-r xl:col-span-8">
+          <div className="relative flex-1 overflow-hidden bg-[#06080C]">
+            {/* Active Video Feed Layer */}
+            {sourceMode === "simulator" && (
+              <SimulatedBenchView
+                scenario={scenario}
+                torchOn={torchOn}
+                stepZeroVerified={stepZeroVerified}
+                safetyHazardActive={Boolean(safetyAlert?.active)}
+              />
+            )}
+
+            {(sourceMode === "webcam" || sourceMode === "screen") && (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-contain"
+              />
+            )}
+
+            {sourceMode === "remote" && remotePreviewFrame && (
+              <img
+                src={remotePreviewFrame.dataUrl}
+                alt="Paired Android camera feed"
+                className="h-full w-full object-contain"
+              />
+            )}
+
+            {/* Spatial AR Reticle & Arrow Overlay */}
+            <SpatialOverlayCanvas
+              annotations={annotations}
+              mediaDimensions={mediaDims}
+              fit="contain"
+            />
+
+            {/* Top-Left Live Source Telemetry Pill */}
+            <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-md border border-white/15 bg-black/70 px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-wider text-slate-200 backdrop-blur-sm">
+                SOURCE: {sourceMode === "remote" ? `ANDROID STREAM (${remotePreviewFrame?.fromSurface})` : sourceMode}
+              </span>
+              {provider === "local_ollama" && (
+                <span className="rounded-md border border-emerald-400/40 bg-emerald-950/80 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-emerald-300 backdrop-blur-sm">
+                  OFFLINE PRIVACY · ZERO CLOUD EGRESS
+                </span>
+              )}
+              {torchOn && (
+                <span className="rounded-md border border-amber-400/40 bg-amber-950/80 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-amber-300">
+                  TORCH ON
+                </span>
+              )}
+            </div>
+
+            {/* Real-Time Safety Halt Banner */}
+            {safetyAlert?.active && (
+              <div className="modal-enter absolute inset-x-4 bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-rose-500 bg-rose-950/95 p-4 text-white shadow-2xl">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-rose-300" />
+                  <div>
+                    <div className="font-mono-tech text-xs font-bold uppercase tracking-wider text-rose-300">
+                      SAFETY GUARDRAIL — OPERATION PAUSED
+                    </div>
+                    <div className="text-sm font-bold">{safetyAlert.hazard}</div>
+                    <div className="mt-0.5 text-xs text-rose-100/90">
+                      {safetyAlert.actionRequired}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => sendWs({ type: "safety.acknowledge" })}
+                  className="btn-tactile shrink-0 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-rose-950 hover:bg-rose-100"
+                >
+                  Confirm Safe State
+                </button>
+              </div>
+            )}
+          </div>
+

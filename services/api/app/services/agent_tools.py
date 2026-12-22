@@ -78,3 +78,24 @@ def lookup_part(part_query: str, device_model: str = "General Hardware") -> dict
     }
 
 
+def _create_fallback_diagnostic_canvas() -> Image.Image:
+    """Generates a clean technical diagnostic backdrop when no live video frame was supplied."""
+    img = Image.new("RGB", (960, 540), color=(15, 20, 29))
+    draw = ImageDraw.Draw(img)
+    # Subtle grid
+    for x in range(0, 960, 48):
+        draw.line([(x, 0), (x, 540)], fill=(25, 34, 48), width=1)
+    for y in range(0, 540, 48):
+        draw.line([(0, y), (960, y)], fill=(25, 34, 48), width=1)
+    # Stylized hardware board outline
+    draw.rounded_rectangle([140, 120, 820, 420], radius=16, outline=(56, 75, 102), width=3, fill=(20, 28, 40))
+    draw.rectangle([210, 220, 320, 310], outline=(34, 211, 238), width=2, fill=(14, 52, 68))
+    draw.text((228, 256), "WAN 2.5G", fill=(186, 230, 253))
+    draw.rectangle([360, 220, 620, 310], outline=(251, 191, 36), width=2, fill=(52, 42, 18))
+    draw.text((435, 256), "LAN 1 - 4", fill=(254, 243, 199))
+    draw.ellipse([660, 245, 700, 285], outline=(244, 63, 94), width=2, fill=(65, 20, 32))
+    draw.text((642, 296), "12V DC IN", fill=(253, 164, 175))
+    draw.text((160, 138), "FIXLENS DIAGNOSTIC EVIDENCE FRAME", fill=(148, 163, 184))
+    return img
+
+

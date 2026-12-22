@@ -136,3 +136,87 @@ export const ClientToServerEventSchema = z.discriminatedUnion("type", [
 ]);
 export type ClientToServerEvent = z.infer<typeof ClientToServerEventSchema>;
 
+export const ServerToClientEventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("session.state"),
+    sessionId: z.string(),
+    title: z.string(),
+    pairingCode: z.string(),
+    provider: ProviderModeSchema,
+    connectedDevices: z.array(
+      z.object({
+        clientId: z.string(),
+        surface: SurfaceSchema,
+        role: z.enum(["viewer", "camera_source"]),
+      })
+    ),
+    steps: z.array(RepairStepSchema),
+    activeManualId: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("media.preview_frame"),
+    fromSurface: SurfaceSchema,
+    timestampMs: z.number(),
+    dataBase64: z.string(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+  }),
+  z.object({
+    type: z.literal("ar.annotations"),
+    annotations: z.array(SpatialAnnotationSchema),
+    frameRefMs: z.number().optional(),
+  }),
+  z.object({
+    type: z.literal("safety.alert"),
+    active: z.boolean(),
+    hazard: z.string(),
+    actionRequired: z.string(),
+    box_2d: Box2DSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("step.updated"),
+    step: RepairStepSchema,
+  }),
+  z.object({
+    type: z.literal("ai.transcript"),
+    id: z.string(),
+    role: z.enum(["user", "assistant", "system"]),
+    text: z.string(),
+    final: z.boolean(),
+    citation: ManualCitationSchema.optional(),
+    timestampMs: z.number(),
+  }),
+  z.object({
+    type: z.literal("ai.audio_chunk"),
+    pcmBase64: z.string(),
+    sampleRate: z.number().int().positive(),
+  }),
+  z.object({
+    type: z.literal("tool.proposed"),
+    toolCallId: z.string(),
+    name: ToolNameSchema,
+    summary: z.string(),
+    args: z.record(z.unknown()),
+  }),
+  z.object({
+    type: z.literal("tool.result"),
+    toolCallId: z.string(),
+    name: ToolNameSchema,
+    result: z.record(z.unknown()),
+  }),
+  z.object({
+    type: z.literal("device.command_relay"),
+    action: DeviceCommandActionSchema,
+    value: z.boolean().optional(),
+    origin: SurfaceSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("provider.status"),
+    provider: ProviderModeSchema,
+    latencyMs: z.number(),
+    offlineReady: z.boolean(),
+    fallbackReason: z.string().optional(),
+  }),
+]);
+export type ServerToClientEvent = z.infer<typeof ServerToClientEventSchema>;
+

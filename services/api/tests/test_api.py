@@ -31,3 +31,30 @@ def test_health_and_provider_status():
     assert body["recommendedDefault"] in ("gemini_live", "local_ollama", "demo_replay")
 
 
+def test_preseeded_manuals_and_pdf_upload_rag():
+    res = client.get("/api/manuals")
+    assert res.status_code == 200
+    manuals = res.json()
+    assert len(manuals) >= 3
+
+    search = client.get("/api/manuals/search", params={"q": "blinking amber WAN port", "manual_id": "router-ax6000"})
+    assert search.status_code == 200
+    hits = search.json()
+    assert len(hits) >= 1
+    assert hits[0]["page"] == 11
+
+    pdf_bytes = _make_sample_pdf_bytes("Quantum Espresso Valve Error E42: Unplug AC and descale boiler.")
+    up = client.post(
+        "/api/manuals/upload",
+        files={"file": ("espresso-manual.pdf", pdf_bytes, "application/pdf")},
+        data={"title": "Espresso Pro Manual", "category": "Appliances"},
+    )
+    assert up.status_code == 200
+    created = up.json()
+    assert created["title"] == "Espresso Pro Manual"
+
+    hit_up = client.get("/api/manuals/search", params={"q": "Error E42 descale boiler", "manual_id": created["id"]})
+    assert hit_up.status_code == 200
+    assert hit_up.json()[0]["page"] == 1
+
+

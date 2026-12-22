@@ -73,3 +73,28 @@ create table if not exists public.action_tickets (
   created_at timestamptz not null default now()
 );
 
+-- Vector similarity helper for page-cited RAG queries
+create or replace function public.match_manual_chunks(
+  query_embedding vector(768),
+  target_manual_id text default null,
+  match_count integer default 3
+)
+returns table (
+  manual_id text,
+  page_number integer,
+  content text,
+  similarity float
+)
+language sql stable
+as $$
+  select
+    mc.manual_id,
+    mc.page_number,
+    mc.content,
+    1 - (mc.embedding <=> query_embedding) as similarity
+  from public.manual_chunks mc
+  where target_manual_id is null or mc.manual_id = target_manual_id
+  order by mc.embedding <=> query_embedding
+  limit match_count;
+$$;
+

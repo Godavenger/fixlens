@@ -449,3 +449,84 @@ class SessionHub:
             await self._dispatch_turn_result(room, result, effective_mode, fallback)
             return
 
+        if etype == "step.confirm_request":
+            step_index = int(event.get("stepIndex", 0))
+            target_step = next((s for s in room.record.steps if s.index == step_index), None)
+            if not target_step:
+                return
+            target_step.status = "verifying"
+            await self.broadcast(session_id, {"type": "step.updated", "step": target_step.model_dump()})
+
+            citations = manual_rag_service.search(
+                target_step.instruction, manual_id=room.record.activeManualId
+            )
+            provider, fallback = self._select_provider(room.record.provider)
+            effective_mode = provider.mode
+            try:
+                result = await provider.verify_step(
+                    step=target_step,
+                    frame_base64=room.latest_frame_b64,
+                    manual_citations=citations,
+                )
+            except Exception as exc:
+                fallback = f"{provider.mode} unavailable ({exc.__class__.__name__}) — verified via Demo Failover."
+                effective_mode = "demo_replay"
+                result = await self.demo_provider.verify_step(
+                    step=target_step,
+                    frame_base64=room.latest_frame_b64,
+                    manual_citations=citations,
+                )
+            await self._dispatch_turn_result(room, result, effective_mode, fallback)
+            return
+
+        if etype == "tool.approve":
+            call_id = str(event.get("toolCallId", ""))
+            approved = bool(event.get("approved", False))
+            tool_spec = room.pending_tools.pop(call_id, None)
+            if not tool_spec:
+                return
+            if not approved:
+                await self.broadcast(
+                    session_id,
+                    {
+                        "type": "tool.result",
+                        "toolCallId": call_id,
+                        "name": tool_spec["name"],
+                        "result": {"dismissed": True},
+                    },
+                )
+                return
+
+            name = tool_spec["name"]
+            args = tool_spec.get("args", {})
+            if name == "lookup_part":
+                res = lookup_part(
+                    str(args.get("part_query", "12V 1.5A DC Barrel Power Adapter")),
+                    str(args.get("device_model", room.record.title)),
+                )
+                room.record.tickets.append(res)
+            elif name == "draft_support_ticket":
+                res = draft_support_ticket(
+                    room.record,
+                    str(args.get("issue_summary", room.record.title)),
+                    room.latest_frame_b64,
+                )
+                room.record.tickets.append(res)
+            elif name == "export_pdf_report":
+                _, pdf_url = export_pdf_report(room.record, room.latest_frame_b64)
+                res = {"pdfUrl": pdf_url, "sessionId": session_id}
+            else:
+                res = {"error": f"Unknown tool: {name}"}
+
+            await self.broadcast(
+                session_id,
+                {
+                    "type": "tool.result",
+                    "toolCallId": call_id,
+                    "name": name,
+                    "result": res,
+                },
+            )
+
+
+session_hub = SessionHub()

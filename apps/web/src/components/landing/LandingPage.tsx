@@ -209,3 +209,41 @@ export function LandingPage({
           </div>
         </section>
 
+        {/* Core Architecture Highlights */}
+        <section className="mt-16 grid gap-4 md:grid-cols-4">
+          {[
+            {
+              icon: ScanEye,
+              title: "Visual Step Verification",
+              desc: "AI checks each physical or UI step via camera before advancing and captures annotated proof.",
+              color: "text-cyan-400",
+            },
+            {
+              icon: ShieldAlert,
+              title: "Real-Time Safety Halt",
+              desc: "Detects exposed live leads, swollen cells, or hot surfaces with crimson HUD halts & haptics.",
+              color: "text-rose-400",
+            },
+            {
+              icon: Lock,
+              title: "Local Ollama Privacy Mode",
+              desc: "One-click switch from Gemini Live to 100% local Ollama + Whisper so zero screenshots leave.",
+              color: "text-emerald-400",
+            },
+            {
+              icon: FileText,
+              title: "RAG Manuals & Action Tools",
+              desc: "Upload PDF schematics for page-cited answers, auto-lookup parts, draft tickets, and export PDFs.",
+              color: "text-amber-400",
+            },
+          ].map((feat) => (
+            <div key={feat.title} className="surface-card rounded-2xl p-5">
+              <feat.icon className={`h-5 w-5 ${feat.color}`} />
+              <h3 className="font-display mt-3 text-sm font-bold">{feat.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                {feat.desc}
+              </p>
+            </div>
+          ))}
+        </section>
+

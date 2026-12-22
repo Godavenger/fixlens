@@ -188,3 +188,15 @@ class SessionHub:
             },
         )
 
+    def _select_provider(self, mode: ProviderMode) -> tuple[MultimodalProvider, str | None]:
+        if mode == "gemini_live":
+            if self.gemini_provider.is_ready():
+                return self.gemini_provider, None
+            return (
+                self.demo_provider,
+                "GEMINI_API_KEY not configured — automatically running Deterministic Demo Replay failover.",
+            )
+        if mode == "local_ollama":
+            return self.ollama_provider, None
+        return self.demo_provider, None
+

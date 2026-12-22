@@ -1017,3 +1017,60 @@ export function LiveWorkbench({
                 })}
               </div>
 
+              {/* Live Multimodal Transcript */}
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
+                {transcript.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed ${
+                      item.role === "user"
+                        ? "ml-6 bg-cyan-500/15 text-[var(--text-primary)]"
+                        : item.role === "system"
+                          ? "border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px] text-[var(--text-secondary)]"
+                          : "mr-4 border border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                    }`}
+                  >
+                    <div className="mb-1 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {item.role === "assistant" ? "FixLens AI" : item.role}
+                    </div>
+                    <p>{item.text}</p>
+                    {item.citation && (
+                      <div className="mt-2 rounded-lg border border-cyan-500/25 bg-[var(--bg-canvas)] p-2 font-mono-tech text-[10px]">
+                        <span className="font-semibold text-[var(--accent-cyan)]">
+                          {item.citation.manualTitle} · p. {item.citation.page}
+                        </span>
+                        <p className="mt-0.5 text-[var(--text-secondary)]">
+                          &ldquo;{item.citation.excerpt}&rdquo;
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <div ref={transcriptEndRef} />
+              </div>
+
+              {/* Text / Command Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendText();
+                }}
+                className="flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] p-3"
+              >
+                <input
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Ask FixLens about what's on screen..."
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-cyan-400"
+                />
+                <button
+                  type="submit"
+                  className="btn-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-400 text-slate-950"
+                  aria-label="Send message"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
+          )}
+

@@ -1,0 +1,21 @@
+{
+  "name": "@fixlens/android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "init-android": "npx cap add android",
+    "sync": "npx cap sync android",
+    "open": "npx cap open android",
+    "build-apk": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.1.0",
+    "@capacitor/cli": "^7.1.0",
+    "@capacitor/core": "^7.1.0",
+    "@capacitor/haptics": "^7.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

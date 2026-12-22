@@ -71,3 +71,31 @@ export function computeMediaViewport(
  * Projects Gemini 2D normalized coordinates [ymin, xmin, ymax, xmax] (0..1000)
  * onto exact pixel coordinates within a rendered media viewport.
  */
+export function projectBox2D(
+  box: Box2D,
+  container: Dimensions,
+  media: Dimensions,
+  fit: "contain" | "cover" = "contain"
+): ProjectedRect {
+  const [rawYMin, rawXMin, rawYMax, rawXMax] = box;
+  const ymin = Math.max(0, Math.min(1000, Math.min(rawYMin, rawYMax)));
+  const ymax = Math.max(0, Math.min(1000, Math.max(rawYMin, rawYMax)));
+  const xmin = Math.max(0, Math.min(1000, Math.min(rawXMin, rawXMax)));
+  const xmax = Math.max(0, Math.min(1000, Math.max(rawXMin, rawXMax)));
+
+  const viewport = computeMediaViewport(container, media, fit);
+
+  const x = viewport.offsetX + (xmin / 1000) * viewport.renderedWidth;
+  const y = viewport.offsetY + (ymin / 1000) * viewport.renderedHeight;
+  const width = ((xmax - xmin) / 1000) * viewport.renderedWidth;
+  const height = ((ymax - ymin) / 1000) * viewport.renderedHeight;
+
+  return {
+    x,
+    y,
+    width,
+    height,
+    centerX: x + width / 2,
+    centerY: y + height / 2,
+  };
+}

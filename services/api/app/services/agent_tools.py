@@ -148,3 +148,44 @@ def burn_annotations_onto_frame(
     return out_path, f"/api/artifacts/snapshots/{filename}"
 
 
+def draft_support_ticket(
+    session: SessionRecord,
+    issue_summary: str,
+    latest_frame_b64: str | None = None,
+) -> dict[str, Any]:
+    """Generates an annotated IT/Warranty support ticket with evidence snapshot & steps log."""
+    _, snapshot_url = burn_annotations_onto_frame(
+        latest_frame_b64, session.annotations, session.sessionId
+    )
+    ticket_id = f"FXL-TKT-{uuid.uuid4().hex[:5].upper()}"
+    verified_steps = [s for s in session.steps if s.status == "verified"]
+    markdown_lines = [
+        f"## Support / Warranty Escalation `{ticket_id}`",
+        f"- **Session:** {session.title} (`{session.sessionId}`)",
+        f"- **Issue Summary:** {issue_summary}",
+        f"- **AI Provider Mode:** `{session.provider}`",
+        f"- **Steps Verified ({len(verified_steps)}/{len(session.steps)}):**",
+    ]
+    for step in session.steps:
+        mark = "x" if step.status == "verified" else " "
+        cite = (
+            f" _(Manual p. {step.manualCitation.page})_"
+            if step.manualCitation
+            else ""
+        )
+        markdown_lines.append(f"  - [{mark}] Step {step.index + 1}: {step.instruction}{cite}")
+    markdown_lines.append(f"- **Annotated Evidence Photo:** `{snapshot_url}`")
+
+    return {
+        "ticketId": ticket_id,
+        "title": f"[FixLens Escalation] {issue_summary}",
+        "priority": "High" if (session.safetyAlert and session.safetyAlert.active) else "Normal",
+        "issueSummary": issue_summary,
+        "snapshotUrl": snapshot_url,
+        "verifiedStepCount": len(verified_steps),
+        "totalStepCount": len(session.steps),
+        "createdAtMs": int(time.time() * 1000),
+        "markdown": "\n".join(markdown_lines),
+    }
+
+

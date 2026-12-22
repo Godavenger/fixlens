@@ -310,3 +310,102 @@ export function LiveWorkbench({
     };
   }, [session.sessionId, surface, role, ttsEnabled]);
 
+  // Stop local media stream cleanly
+  const stopLocalMedia = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  // Activate Webcam or Screen Share
+  const startMediaSource = useCallback(
+    async (mode: "webcam" | "screen") => {
+      stopLocalMedia();
+      try {
+        const stream =
+          mode === "webcam"
+            ? await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: surface === "android" ? { ideal: "environment" } : "user", width: { ideal: 1280 } },
+                audio: false,
+              })
+            : await navigator.mediaDevices.getDisplayMedia({
+                video: { frameRate: 10 },
+                audio: false,
+              });
+        streamRef.current = stream;
+        setSourceMode(mode);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+      } catch {
+        setSourceMode("simulator");
+        setTranscript((prev) => [
+          ...prev,
+          {
+            id: `sys-media-${Date.now()}`,
+            role: "system",
+            text: `Could not open ${mode} (permission declined or unavailable). Staying on interactive Hardware Bench Stage.`,
+            timestampMs: Date.now(),
+          },
+        ]);
+      }
+    },
+    [stopLocalMedia, surface]
+  );
+
+  // Auto-open camera if joined as camera_source
+  useEffect(() => {
+    if (role === "camera_source") {
+      startMediaSource("webcam");
+    }
+    return () => stopLocalMedia();
+  }, [role, startMediaSource, stopLocalMedia]);
+
+  // Stream 1 fps JPEG frames over WebSocket whenever local webcam/screen is active
+  useEffect(() => {
+    if (sourceMode !== "webcam" && sourceMode !== "screen") return;
+    const interval = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+
+      const targetW = 640;
+      const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
+      if (!captureCanvasRef.current) {
+        captureCanvasRef.current = document.createElement("canvas");
+      }
+      const canvas = captureCanvasRef.current;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.drawImage(video, 0, 0, targetW, targetH);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      const base64 = dataUrl.split(",")[1];
+      setMediaDims({ width: video.videoWidth, height: video.videoHeight });
+
+      sendWs({
+        type: "media.frame",
+        timestampMs: Date.now(),
+        mimeType: "image/jpeg",
+        dataBase64: base64,
+        width: targetW,
+        height: targetH,
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [sourceMode, sendWs]);
+
+  // Global Shift+D demo failover trigger
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.shiftKey && e.key.toLowerCase() === "d" && document.activeElement?.tagName !== "INPUT") {
+        sendWs({ type: "demo.trigger", scenario: "router_hardware" });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sendWs]);
+

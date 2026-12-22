@@ -36,3 +36,53 @@ export const SpatialAnnotationSchema = z.object({
 });
 export type SpatialAnnotation = z.infer<typeof SpatialAnnotationSchema>;
 
+export const ManualCitationSchema = z.object({
+  manualId: z.string().optional(),
+  manualTitle: z.string(),
+  page: z.number().int().positive(),
+  excerpt: z.string(),
+});
+export type ManualCitation = z.infer<typeof ManualCitationSchema>;
+
+export const RepairStepStatusSchema = z.enum([
+  "pending",
+  "active",
+  "verifying",
+  "verified",
+  "blocked",
+]);
+export type RepairStepStatus = z.infer<typeof RepairStepStatusSchema>;
+
+export const RepairStepSchema = z.object({
+  id: z.string(),
+  index: z.number().int().nonnegative(),
+  instruction: z.string(),
+  verificationCriteria: z.string(),
+  status: RepairStepStatusSchema,
+  manualCitation: ManualCitationSchema.optional(),
+  verifiedSnapshotUrl: z.string().optional(),
+});
+export type RepairStep = z.infer<typeof RepairStepSchema>;
+
+export const SafetyAlertSchema = z.object({
+  active: z.boolean(),
+  hazard: z.string(),
+  actionRequired: z.string(),
+  box_2d: Box2DSchema.optional(),
+});
+export type SafetyAlert = z.infer<typeof SafetyAlertSchema>;
+
+export const DeviceCommandActionSchema = z.enum([
+  "toggle_torch",
+  "vibrate",
+  "toggle_hud",
+]);
+export type DeviceCommandAction = z.infer<typeof DeviceCommandActionSchema>;
+
+export const ToolNameSchema = z.enum([
+  "lookup_part",
+  "draft_support_ticket",
+  "export_pdf_report",
+]);
+export type ToolName = z.infer<typeof ToolNameSchema>;
+

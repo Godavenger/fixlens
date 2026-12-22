@@ -164,3 +164,36 @@ export function SimulatedBenchView({
           NETCORE AX6000 · REAR I/O PANEL {torchOn ? "· [ANDROID TORCH ON]" : "· [LOW LIGHT]"}
         </text>
 
+        {/* Blue 2.5G WAN Port (matches normalized [370, 200, 595, 360]) */}
+        <rect x="208" y="218" width="142" height="118" rx="10" fill="#0B2D3E" stroke="#38BDF8" strokeWidth="2.5" />
+        <rect x="242" y="246" width="74" height="58" rx="4" fill="#041520" stroke="#0EA5E9" strokeWidth="2" />
+        <text x="234" y="324" fill="#7DD3FC" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+          2.5G WAN
+        </text>
+
+        {/* LAN 1-4 Yellow Ports */}
+        {[0, 1, 2, 3].map((idx) => (
+          <g key={idx} transform={`translate(${384 + idx * 64}, 238)`}>
+            <rect width="52" height="82" rx="6" fill="#2A2414" stroke="#EAB308" strokeWidth="1.5" />
+            <rect x="10" y="16" width="32" height="36" rx="2" fill="#0F1117" stroke="#CA8A04" strokeWidth="1" />
+            <text x="11" y="70" fill="#FDE047" fontSize="10" fontFamily="JetBrains Mono, monospace">
+              LAN{idx + 1}
+            </text>
+          </g>
+        ))}
+
+        {/* 12V 1.5A DC Barrel Jack (matches normalized [420, 660, 565, 770]) */}
+        <rect x="662" y="236" width="102" height="88" rx="10" fill="#221922" stroke="#F59E0B" strokeWidth="2" />
+        <circle cx="713" cy="272" r="19" fill="#090D12" stroke="#FBBF24" strokeWidth="2.5" />
+        <circle cx="713" cy="272" r="5" fill="#FDE68A" />
+        <text x="676" y="312" fill="#FCD34D" fontSize="11" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+          12V 1.5A DC
+        </text>
+
+        {/* Recessed Reset Pinhole */}
+        <circle cx="818" cy="278" r="11" fill="#090D12" stroke="#64748B" strokeWidth="2" />
+        <circle cx="818" cy="278" r="3" fill="#94A3B8" />
+        <text x="794" y="310" fill="#94A3B8" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          RESET
+        </text>
+

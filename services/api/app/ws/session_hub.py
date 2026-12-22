@@ -107,3 +107,84 @@ class SessionHub:
     def list_sessions(self) -> list[SessionRecord]:
         return [r.record for r in self._rooms.values()]
 
+    async def register_client(
+        self,
+        session_id: str,
+        websocket: WebSocket,
+        surface: Surface,
+        role: str = "viewer",
+    ) -> ActiveClient:
+        room = self._rooms.get(session_id)
+        if room is None:
+            record = self.create_session(
+                CreateSessionRequest(title="Instant FixLens Session", surface=surface)
+            )
+            self._rooms[session_id] = self._rooms.pop(record.sessionId)
+            self._rooms[session_id].record.sessionId = session_id
+            room = self._rooms[session_id]
+
+        client_id = f"{surface}-{uuid.uuid4().hex[:5]}"
+        client = ActiveClient(
+            client_id=client_id,
+            websocket=websocket,
+            surface=surface,
+            role=role,
+        )
+        room.clients[client_id] = client
+        await self.broadcast_state(session_id)
+        return client
+
+    async def unregister_client(self, session_id: str, client_id: str) -> None:
+        room = self._rooms.get(session_id)
+        if not room:
+            return
+        room.clients.pop(client_id, None)
+        if room.clients:
+            await self.broadcast_state(session_id)
+
+    async def broadcast(
+        self,
+        session_id: str,
+        event: dict[str, Any],
+        exclude_client_id: str | None = None,
+    ) -> None:
+        room = self._rooms.get(session_id)
+        if not room:
+            return
+        dead: list[str] = []
+        for cid, client in list(room.clients.items()):
+            if exclude_client_id and cid == exclude_client_id:
+                continue
+            try:
+                await client.websocket.send_json(event)
+            except Exception:
+                dead.append(cid)
+        for cid in dead:
+            room.clients.pop(cid, None)
+
+    async def broadcast_state(self, session_id: str) -> None:
+        room = self._rooms.get(session_id)
+        if not room:
+            return
+        devices = [
+            ConnectedDevice(
+                clientId=c.client_id,
+                surface=c.surface,
+                role="camera_source" if c.role == "camera_source" else "viewer",
+            ).model_dump()
+            for c in room.clients.values()
+        ]
+        await self.broadcast(
+            session_id,
+            {
+                "type": "session.state",
+                "sessionId": room.record.sessionId,
+                "title": room.record.title,
+                "pairingCode": room.record.pairingCode,
+                "provider": room.record.provider,
+                "connectedDevices": devices,
+                "steps": [s.model_dump() for s in room.record.steps],
+                "activeManualId": room.record.activeManualId,
+            },
+        )
+

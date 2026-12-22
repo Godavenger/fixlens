@@ -197,3 +197,31 @@ export function SimulatedBenchView({
           RESET
         </text>
 
+        {/* Exposed Copper Wire Prop when Safety Hazard is triggered */}
+        {safetyHazardActive && (
+          <g>
+            <path
+              d="M 695 360 Q 735 315 775 340 Q 815 362 848 318"
+              fill="none"
+              stroke="#FB7185"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 712 372 Q 748 332 786 350"
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth="3"
+              strokeDasharray="4 3"
+            />
+            <circle cx="775" cy="340" r="9" fill="#F43F5E" className="ar-reticle-pulse" />
+          </g>
+        )}
+
+        <text x="152" y="394" fill="#64748B" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          SIMULATED HARDWARE STAGE · SWITCH TO WEBCAM / SCREEN / ANDROID QR STREAM BELOW
+        </text>
+      </svg>
+    </div>
+  );
+}

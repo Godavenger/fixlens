@@ -108,3 +108,28 @@ export async function joinSessionByCode(
   return res.json();
 }
 
+export async function exportSessionPdf(sessionId: string): Promise<{ pdfUrl: string }> {
+  const res = await fetch(getApiUrl(`/api/sessions/${sessionId}/report`), {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to export PDF report");
+  return res.json();
+}
+
+export async function quickDraftTicket(sessionId: string, summary: string): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({ issue_summary: summary });
+  const res = await fetch(getApiUrl(`/api/sessions/${sessionId}/tools/draft-ticket?${params}`), {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to draft ticket");
+  return res.json();
+}
+
+export async function quickLookupPart(sessionId: string, partQuery: string): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({ part_query: partQuery });
+  const res = await fetch(getApiUrl(`/api/sessions/${sessionId}/tools/lookup-part?${params}`), {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error("Failed to look up part");
+  return res.json();
+}

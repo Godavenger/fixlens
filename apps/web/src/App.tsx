@@ -61,3 +61,80 @@ export function App() {
     return <HudOverlayPage />;
   }
 
+  const handleLaunchDemo = async (scenario: "router_hardware" | "desktop_hud") => {
+    setLaunching(true);
+    setErrorBanner(null);
+    try {
+      const provider = providerHealth?.recommendedDefault ?? "demo_replay";
+      const sess = await createSession({
+        title:
+          scenario === "desktop_hud"
+            ? "OBS Studio & Windows Network HUD Fix"
+            : "NetCore AX6000 Hardware Repair",
+        surface,
+        provider,
+        scenario,
+        manualId: scenario === "desktop_hud" ? "desktop-net-obs" : "router-ax6000",
+      });
+      setSessionRole("viewer");
+      setActiveSession(sess);
+    } catch {
+      setErrorBanner(
+        "Unable to reach FixLens FastAPI backend at /api/sessions. Start the backend (`uvicorn app.main:app --port 8000`) and retry."
+      );
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const handleJoinByCode = async (code: string) => {
+    setLaunching(true);
+    setErrorBanner(null);
+    try {
+      const sess = await joinSessionByCode(code, surface, "camera_source");
+      setSessionRole("camera_source");
+      setActiveSession(sess);
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : "Invalid pairing code.");
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  if (activeSession) {
+    return (
+      <LiveWorkbench
+        session={activeSession}
+        surface={surface}
+        role={sessionRole}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        onExit={() => {
+          setActiveSession(null);
+          if (window.location.hash.startsWith("#/join/")) {
+            window.location.hash = "";
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      {errorBanner && (
+        <div className="bg-rose-600 px-4 py-2 text-center text-xs font-semibold text-white">
+          {errorBanner}
+        </div>
+      )}
+      <LandingPage
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        providerHealth={providerHealth}
+        onLaunchDemo={handleLaunchDemo}
+        onJoinCode={handleJoinByCode}
+        launching={launching}
+      />
+    </>
+  );
+}
+export default App;

@@ -100,3 +100,18 @@ export function SpatialOverlayCanvas({
           </marker>
         </defs>
 
+        {annotations.map((ann) => {
+          const rect = projectBox2D(ann.box_2d, containerDims, mediaDimensions, fit);
+          const palette = SEVERITY_COLORS[ann.severity] ?? SEVERITY_COLORS.info;
+          const corner = Math.max(10, Math.min(22, rect.width * 0.22, rect.height * 0.22));
+          const labelY = Math.max(8, rect.y - 26);
+          const estBadgeWidth = Math.min(containerDims.width - 16, Math.max(108, ann.label.length * 7.4 + 26));
+          const labelX = Math.max(8, Math.min(containerDims.width - estBadgeWidth - 8, rect.x));
+
+          if (ann.kind === "arrow") {
+            const markerId =
+              ann.severity === "critical"
+                ? "url(#fixlens-arrow-crimson)"
+                : ann.severity === "caution"
+                  ? "url(#fixlens-arrow-amber)"
+                  : "url(#fixlens-arrow-cyan)";

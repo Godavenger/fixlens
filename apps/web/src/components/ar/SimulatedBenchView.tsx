@@ -113,3 +113,54 @@ export function SimulatedBenchView({
     );
   }
 
+  // Default: NetCore AX6000 Rear Hardware Bench
+  return (
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#0a0f18] select-none">
+      {/* Torch lighting beam overlay */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: torchOn ? 1 : 0.3,
+          background: torchOn
+            ? "radial-gradient(circle at 46% 48%, rgba(254, 249, 195, 0.24) 0%, rgba(14, 23, 38, 0.45) 56%, rgba(8, 11, 16, 0.92) 100%)"
+            : "radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.25) 0%, rgba(5, 7, 11, 0.95) 85%)",
+        }}
+      />
+
+      <svg viewBox="0 0 1000 562" className="h-full w-full">
+        {/* Subtle workbench mat grid */}
+        <defs>
+          <pattern id="bench-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+          </pattern>
+        </defs>
+        <rect width="1000" height="562" fill="url(#bench-grid)" />
+
+        {/* Status LED indicator strip on top bevel */}
+        <rect x="355" y="102" width="290" height="46" rx="10" fill="#111827" stroke="#334155" strokeWidth="1.5" />
+        <circle
+          cx="435"
+          cy="125"
+          r="9"
+          fill={stepZeroVerified ? "#34D399" : "#F59E0B"}
+          className={stepZeroVerified ? "" : "ar-reticle-pulse"}
+        />
+        <text x="456" y="129" fill="#CBD5E1" fontSize="13" fontFamily="JetBrains Mono, monospace">
+          {stepZeroVerified ? "LINK: SOLID WHITE (OK)" : "STATUS LED: BLINK AMBER"}
+        </text>
+
+        {/* Router Rear Chassis */}
+        <rect
+          x="120"
+          y="168"
+          width="760"
+          height="248"
+          rx="18"
+          fill="#151C28"
+          stroke="#475569"
+          strokeWidth="2.5"
+        />
+        <text x="152" y="200" fill="#94A3B8" fontSize="13" fontWeight="600" fontFamily="JetBrains Mono, monospace">
+          NETCORE AX6000 · REAR I/O PANEL {torchOn ? "· [ANDROID TORCH ON]" : "· [LOW LIGHT]"}
+        </text>
+

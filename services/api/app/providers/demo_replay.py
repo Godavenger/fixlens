@@ -172,3 +172,73 @@ class DeterministicDemoProvider(MultimodalProvider):
                 latency_ms=38.0,
             )
 
+        # Part replacement / ticket / PDF trigger
+        if any(k in lower for k in ("part", "adapter", "replace", "buy", "order", "broken")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "Your current adapter is under-spec and causing the brownout fault (Manual p. 17). "
+                    "I've queued a replacement part lookup for SKU NC-PSU-12V15A (12V 1.5A center-positive) — approve it in the Action Drawer."
+                ),
+                annotations=[
+                    SpatialAnnotation(
+                        id="ann-dc-fault",
+                        box_2d=(410, 650, 580, 775),
+                        label="Faulty 12V DC Barrel Jack (NC-PSU-12V15A)",
+                        kind="bbox",
+                        severity="caution",
+                        stepIndex=1,
+                    )
+                ],
+                citation=top_citation,
+                proposed_tool={
+                    "name": "lookup_part",
+                    "summary": "Find verified 12V 1.5A Replacement Adapter (SKU NC-PSU-12V15A)",
+                    "args": {
+                        "part_query": "12V 1.5A DC Barrel Power Adapter 5.5x2.1mm",
+                        "device_model": "NetCore AX6000 Router",
+                    },
+                },
+                latency_ms=46.0,
+            )
+
+        if any(k in lower for k in ("ticket", "warranty", "escalate", "support")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "I've compiled an IT & Warranty support ticket with your annotated diagnostic snapshot "
+                    "and verified step history. Approve it in the Action Drawer to generate the evidence bundle."
+                ),
+                annotations=[
+                    SpatialAnnotation(
+                        id="ann-ticket-evidence",
+                        box_2d=(370, 200, 595, 360),
+                        label="Evidence: WAN Port + Amber Fault",
+                        kind="bbox",
+                        severity="info",
+                    )
+                ],
+                citation=top_citation,
+                proposed_tool={
+                    "name": "draft_support_ticket",
+                    "summary": "Draft Warranty Escalation Ticket with Annotated Evidence Photo",
+                    "args": {
+                        "issue_summary": "NetCore AX6000 persistent amber WAN / power rail brownout after port reseat",
+                    },
+                },
+                latency_ms=44.0,
+            )
+
+        if any(k in lower for k in ("pdf", "report", "export", "summary")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "Ready to export your Daylight Repair Report PDF containing every verified step, "
+                    "cited manual page, and annotated diagnostic frame."
+                ),
+                citation=top_citation,
+                proposed_tool={
+                    "name": "export_pdf_report",
+                    "summary": "Export Daylight PDF Repair & Diagnostic Report",
+                    "args": {},
+                },
+                latency_ms=39.0,
+            )
+

@@ -306,3 +306,60 @@ class DeterministicDemoProvider(MultimodalProvider):
             latency_ms=41.0,
         )
 
+    async def verify_step(
+        self,
+        *,
+        step: RepairStep,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+    ) -> ProviderTurnResult:
+        next_step_num = step.index + 2
+        propose_tool = None
+        if step.index == 1:
+            propose_tool = {
+                "name": "lookup_part",
+                "summary": "Look up compatible 12V 1.5A Replacement Adapter (NC-PSU-12V15A)",
+                "args": {
+                    "part_query": "12V 1.5A DC Barrel Power Adapter 5.5x2.1mm",
+                    "device_model": "NetCore AX6000 Router",
+                },
+            }
+        elif step.index >= 2:
+            propose_tool = {
+                "name": "export_pdf_report",
+                "summary": "All steps verified — Export Daylight PDF Repair Report",
+                "args": {},
+            }
+
+        box_map = {
+            0: (370, 200, 595, 360),
+            1: (420, 660, 565, 770),
+            2: (190, 410, 320, 590),
+        }
+        box = box_map.get(step.index, (280, 320, 520, 680))
+
+        return ProviderTurnResult(
+            spoken_reply=(
+                f"Visual confirmation passed! Step {step.index + 1} is verified cleanly — "
+                + (
+                    f"advancing to Step {next_step_num}."
+                    if step.index < 2
+                    else "all repair steps are now complete! You can export your PDF Repair Report from the Action Drawer."
+                )
+            ),
+            annotations=[
+                SpatialAnnotation(
+                    id=f"verified-{step.index}",
+                    box_2d=box,
+                    label=f"VERIFIED: Step {step.index + 1} Complete",
+                    kind="bbox",
+                    severity="info",
+                    stepIndex=step.index,
+                )
+            ],
+            verify_step_index=step.index,
+            citation=step.manualCitation or (manual_citations[0] if manual_citations else None),
+            proposed_tool=propose_tool,
+            device_command={"action": "vibrate", "value": True},
+            latency_ms=34.0,
+        )

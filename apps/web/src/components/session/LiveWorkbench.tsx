@@ -191,3 +191,122 @@ export function LiveWorkbench({
     });
   }, [annotations, safetyAlert, steps, hudEnabled]);
 
+  // Connect WebSocket session
+  useEffect(() => {
+    const url = getWsUrl(session.sessionId, surface, role);
+    const ws = new WebSocket(url);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      setWsConnected(true);
+    };
+    ws.onclose = () => {
+      setWsConnected(false);
+    };
+
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data) as ServerToClientEvent;
+        switch (msg.type) {
+          case "session.state":
+            setSessionTitle(msg.title);
+            setProvider(msg.provider);
+            setConnectedDevices(msg.connectedDevices);
+            setSteps(msg.steps);
+            if (msg.activeManualId) setActiveManualId(msg.activeManualId);
+            break;
+
+          case "media.preview_frame":
+            setRemotePreviewFrame({
+              dataUrl: `data:image/jpeg;base64,${msg.dataBase64}`,
+              width: msg.width,
+              height: msg.height,
+              fromSurface: msg.fromSurface,
+            });
+            setMediaDims({ width: msg.width, height: msg.height });
+            setSourceMode("remote");
+            break;
+
+          case "ar.annotations":
+            setAnnotations(msg.annotations);
+            break;
+
+          case "safety.alert":
+            setSafetyAlert(msg.active ? msg : null);
+            if (msg.active) {
+              triggerLocalHaptic("hazard");
+              speakAloud(`Safety halt! ${msg.hazard}. ${msg.actionRequired}`, ttsEnabled);
+            }
+            break;
+
+          case "step.updated":
+            setSteps((prev) =>
+              prev.map((s) => (s.index === msg.step.index ? msg.step : s))
+            );
+            if (msg.step.status === "verified") {
+              triggerLocalHaptic("confirm");
+            }
+            break;
+
+          case "ai.transcript":
+            setTranscript((prev) => [
+              ...prev,
+              {
+                id: msg.id,
+                role: msg.role,
+                text: msg.text,
+                citation: msg.citation,
+                timestampMs: msg.timestampMs,
+              },
+            ]);
+            if (msg.role === "assistant") {
+              speakAloud(msg.text, ttsEnabled);
+            }
+            break;
+
+          case "tool.proposed":
+            setPendingTools((prev) => [
+              {
+                toolCallId: msg.toolCallId,
+                name: msg.name,
+                summary: msg.summary,
+                args: msg.args,
+              },
+              ...prev,
+            ]);
+            setRightTab("actions");
+            break;
+
+          case "tool.result":
+            setPendingTools((prev) => prev.filter((t) => t.toolCallId !== msg.toolCallId));
+            setCompletedTools((prev) => [
+              { toolCallId: msg.toolCallId, name: msg.name, result: msg.result },
+              ...prev,
+            ]);
+            break;
+
+          case "device.command_relay":
+            if (msg.action === "toggle_torch") {
+              const nextVal = Boolean(msg.value);
+              setTorchOn(nextVal);
+              setLocalTorch(nextVal, streamRef.current);
+            } else if (msg.action === "vibrate") {
+              triggerLocalHaptic("confirm");
+            }
+            break;
+
+          case "provider.status":
+            setLatencyMs(Math.round(msg.latencyMs));
+            setFallbackNotice(msg.fallbackReason ?? null);
+            break;
+        }
+      } catch {
+        // Ignore malformed messages
+      }
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [session.sessionId, surface, role, ttsEnabled]);
+

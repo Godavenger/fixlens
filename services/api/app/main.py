@@ -61,3 +61,38 @@ async def providers_health() -> ProviderHealth:
     )
 
 
+@app.get("/api/manuals", response_model=list[ManualSummary])
+async def list_manuals() -> list[ManualSummary]:
+    return manual_rag_service.list_manuals()
+
+
+@app.get("/api/manuals/search", response_model=list[ManualCitation])
+async def search_manuals(
+    q: str = Query(..., min_length=1),
+    manual_id: str | None = Query(default=None),
+    top_k: int = Query(default=3, ge=1, le=8),
+) -> list[ManualCitation]:
+    return manual_rag_service.search(q, manual_id=manual_id, top_k=top_k)
+
+
+@app.post("/api/manuals/upload", response_model=ManualSummary)
+async def upload_manual(
+    file: UploadFile = File(...),
+    title: str | None = Form(default=None),
+    category: str = Form(default="Uploaded Manual"),
+    manufacturer: str = Form(default="Custom Upload"),
+) -> ManualSummary:
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only .pdf manual files are supported.")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Uploaded PDF file is empty.")
+    doc_title = (title or file.filename.rsplit(".", 1)[0]).strip()
+    try:
+        return manual_rag_service.ingest_pdf(
+            data, title=doc_title, category=category, manufacturer=manufacturer
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Failed to parse PDF manual: {exc}") from exc
+
+

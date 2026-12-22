@@ -200,3 +200,100 @@ class SessionHub:
             return self.ollama_provider, None
         return self.demo_provider, None
 
+    async def _dispatch_turn_result(
+        self,
+        room: SessionRoom,
+        result: ProviderTurnResult,
+        effective_provider: ProviderMode,
+        fallback_reason: str | None = None,
+    ) -> None:
+        sid = room.record.sessionId
+        ollama_ok, _ = await self.ollama_provider.check_health()
+
+        await self.broadcast(
+            sid,
+            {
+                "type": "provider.status",
+                "provider": effective_provider,
+                "latencyMs": result.latency_ms,
+                "offlineReady": ollama_ok,
+                "fallbackReason": fallback_reason or result.fallback_reason,
+            },
+        )
+
+        # Transcript
+        await self.broadcast(
+            sid,
+            {
+                "type": "ai.transcript",
+                "id": f"msg-{uuid.uuid4().hex[:7]}",
+                "role": "assistant",
+                "text": result.spoken_reply,
+                "final": True,
+                "citation": result.citation.model_dump() if result.citation else None,
+                "timestampMs": int(time.time() * 1000),
+            },
+        )
+
+        # Annotations
+        if result.annotations:
+            room.record.annotations = result.annotations
+            await self.broadcast(
+                sid,
+                {
+                    "type": "ar.annotations",
+                    "annotations": [a.model_dump() for a in result.annotations],
+                    "frameRefMs": int(time.time() * 1000),
+                },
+            )
+
+        # Safety guardrail
+        if result.safety_alert and result.safety_alert.active:
+            room.record.safetyAlert = result.safety_alert
+            await self.broadcast(
+                sid,
+                {"type": "safety.alert", **result.safety_alert.model_dump()},
+            )
+
+        # Step verification advancement
+        if result.verify_step_index is not None:
+            idx = result.verify_step_index
+            for step in room.record.steps:
+                if step.index == idx:
+                    step.status = "verified"
+                    _, snap_url = burn_annotations_onto_frame(
+                        room.latest_frame_b64, room.record.annotations, sid
+                    )
+                    step.verifiedSnapshotUrl = snap_url
+                    await self.broadcast(sid, {"type": "step.updated", "step": step.model_dump()})
+                elif step.index == idx + 1 and step.status == "pending":
+                    step.status = "active"
+                    await self.broadcast(sid, {"type": "step.updated", "step": step.model_dump()})
+
+        # Device hardware command (e.g. Android torch / haptics)
+        if result.device_command:
+            await self.broadcast(
+                sid,
+                {
+                    "type": "device.command_relay",
+                    "action": result.device_command.get("action", "vibrate"),
+                    "value": result.device_command.get("value", True),
+                    "origin": "web",
+                },
+            )
+
+        # Proposed agentic post-diagnosis tool
+        if result.proposed_tool:
+            call_id = f"tool-{uuid.uuid4().hex[:7]}"
+            room.pending_tools[call_id] = result.proposed_tool
+            await self.broadcast(
+                sid,
+                {
+                    "type": "tool.proposed",
+                    "toolCallId": call_id,
+                    "name": result.proposed_tool["name"],
+                    "summary": result.proposed_tool.get("summary", result.proposed_tool["name"]),
+                    "args": result.proposed_tool.get("args", {}),
+                },
+            )
+

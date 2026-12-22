@@ -61,3 +61,34 @@ body.hud-transparent #root {
   overflow: hidden;
 }
 
+.font-display {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.surface-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.surface-elevated {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Tactile button response per Emil Kowalski design-engineering guidelines */
+.btn-tactile {
+  transition: transform 150ms var(--ease-out-snappy),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Subtle precision blueprint grid background */

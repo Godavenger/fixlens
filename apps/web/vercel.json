@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm --workspace @fixlens/shared run build && npm --workspace @fixlens/web run build",
+  "outputDirectory": "dist",
+  "framework": "vite"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "fixlens-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FixLens — Cross-platform (Web + Electron Desktop HUD + Capacitor Android APK) real-time multimodal visual troubleshooting & repair copilot",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace @fixlens/web run dev",
+    "dev:desktop": "npm --workspace @fixlens/desktop run dev",
+    "build:shared": "npm --workspace @fixlens/shared run build",
+    "build:web": "npm --workspace @fixlens/shared run build && npm --workspace @fixlens/web run build",
+    "build:desktop": "npm --workspace @fixlens/shared run build && npm --workspace @fixlens/web run build && npm --workspace @fixlens/desktop run build",
+    "android:sync": "npm --workspace @fixlens/shared run build && npm --workspace @fixlens/web run build && npm --workspace @fixlens/android run sync",
+    "typecheck": "npm --workspace @fixlens/shared run typecheck && npm --workspace @fixlens/web run typecheck && npm --workspace @fixlens/desktop run typecheck",
+    "test:web": "npm --workspace @fixlens/shared run test && npm --workspace @fixlens/web run test"
+  }
+}

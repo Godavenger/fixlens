@@ -750,3 +750,141 @@ export function LiveWorkbench({
             )}
           </div>
 
+          {/* Bottom Precision Control Deck */}
+          <div className="shrink-0 space-y-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Source Switcher */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={() => {
+                    stopLocalMedia();
+                    setSourceMode("simulator");
+                    setMediaDims({ width: 1000, height: 562 });
+                  }}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                    sourceMode === "simulator"
+                      ? "border-cyan-400/50 bg-cyan-500/15 text-[var(--accent-cyan)]"
+                      : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Cpu className="h-3.5 w-3.5" />
+                  Bench Stage
+                </button>
+                <button
+                  onClick={() => startMediaSource("webcam")}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                    sourceMode === "webcam"
+                      ? "border-cyan-400/50 bg-cyan-500/15 text-[var(--accent-cyan)]"
+                      : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                  Camera
+                </button>
+                <button
+                  onClick={() => startMediaSource("screen")}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                    sourceMode === "screen"
+                      ? "border-cyan-400/50 bg-cyan-500/15 text-[var(--accent-cyan)]"
+                      : "border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  <Monitor className="h-3.5 w-3.5" />
+                  Screen Share
+                </button>
+              </div>
+
+              {/* Hardware & Voice Controls */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={handleToggleVoice}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    listening
+                      ? "border-rose-400 bg-rose-500/20 text-rose-300"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5 text-cyan-400" />}
+                  {listening ? "Listening..." : "Speak"}
+                </button>
+
+                <button
+                  onClick={() => setTtsEnabled((v) => !v)}
+                  className="btn-tactile rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1.5 text-[var(--text-secondary)]"
+                  title="Toggle spoken voice replies"
+                >
+                  {ttsEnabled ? <Volume2 className="h-4 w-4 text-cyan-400" /> : <VolumeX className="h-4 w-4" />}
+                </button>
+
+                <button
+                  onClick={() => handleToggleTorch(!torchOn)}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                    torchOn
+                      ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                  }`}
+                  title="Toggle local or paired Android flashlight"
+                >
+                  <Flashlight className="h-3.5 w-3.5" />
+                  Torch
+                </button>
+
+                <button
+                  onClick={handleToggleElectronHud}
+                  className={`btn-tactile flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                    hudEnabled
+                      ? "border-cyan-400 bg-cyan-500/20 text-[var(--accent-cyan)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Desktop HUD
+                </button>
+              </div>
+            </div>
+
+            {/* 1-Click Live Showcase Triggers for Judges */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                Quick Triggers:
+              </span>
+              {[
+                {
+                  label: "1. Router Blinking Amber",
+                  action: () => {
+                    setScenario("router_hardware");
+                    sendWs({ type: "demo.trigger", scenario: "router_hardware" });
+                  },
+                },
+                {
+                  label: "2. Dark Case (Auto-Torch)",
+                  action: () => handleSendText("It's too dark inside to see the rear port — turn on flashlight"),
+                },
+                {
+                  label: "3. Exposed Wire Safety Halt",
+                  action: () => sendWs({ type: "demo.trigger", scenario: "safety_halt" }),
+                },
+                {
+                  label: "4. OBS Desktop HUD Fix",
+                  action: () => {
+                    setScenario("desktop_hud");
+                    sendWs({ type: "demo.trigger", scenario: "desktop_hud" });
+                  },
+                },
+                {
+                  label: "5. Faulty 12V Adapter Lookup",
+                  action: () => handleSendText("My 12V power adapter looks broken, can we find a replacement part?"),
+                },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={chip.action}
+                  className="btn-tactile rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 font-mono-tech text-[10px] text-[var(--text-secondary)] hover:border-cyan-400/50 hover:text-[var(--text-primary)]"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+

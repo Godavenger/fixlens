@@ -247,3 +247,91 @@ export function LandingPage({
           ))}
         </section>
 
+        {/* Multi-Surface Distribution Hub */}
+        <section className="mt-16">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
+            <div>
+              <h2 className="font-display text-2xl font-bold tracking-tight">
+                Run FixLens on every surface
+              </h2>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                One React + TypeScript core deployed as a Web App, Electron Desktop HUD, and native Android APK.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="surface-card flex flex-col justify-between rounded-2xl p-5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Cpu className="h-5 w-5 text-[var(--accent-cyan)]" />
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-emerald-400">
+                    LIVE NOW
+                  </span>
+                </div>
+                <h3 className="font-display mt-3 text-base font-bold">Instant Web App</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Zero-install browser workbench with webcam, screen capture, PDF manual vault, and QR pairing.
+                </p>
+              </div>
+              <button
+                onClick={() => onLaunchDemo("router_hardware")}
+                className="btn-tactile mt-5 w-full rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-2.5 text-xs font-bold text-[var(--accent-cyan)]"
+              >
+                Open Web Workbench
+              </button>
+            </div>
+
+            <div className="surface-card flex flex-col justify-between rounded-2xl p-5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Monitor className="h-5 w-5 text-[var(--accent-cyan)]" />
+                  <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                    .EXE / .DMG
+                  </span>
+                </div>
+                <h3 className="font-display mt-3 text-base font-bold">Electron Desktop App</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  OS-wide window capture (`desktopCapturer`) plus a click-through always-on-top AR overlay HUD (`Ctrl+Shift+H`).
+                </p>
+              </div>
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-tactile mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 text-xs font-semibold"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Desktop Build
+              </a>
+            </div>
+
+            <div className="surface-card flex flex-col justify-between rounded-2xl p-5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Smartphone className="h-5 w-5 text-[var(--accent-cyan)]" />
+                  <span className="rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                    ANDROID .APK
+                  </span>
+                </div>
+                <h3 className="font-display mt-3 text-base font-bold">Native Android APK</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Capacitor native build with rear-camera streaming, remote flashlight torch control, haptic alerts, and QR pairing.
+                </p>
+              </div>
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-tactile mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] py-2.5 text-xs font-semibold"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Android APK
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

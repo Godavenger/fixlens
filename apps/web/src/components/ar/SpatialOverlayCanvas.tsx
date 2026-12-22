@@ -29,3 +29,74 @@ const SEVERITY_COLORS = {
   },
 } as const;
 
+export function SpatialOverlayCanvas({
+  annotations,
+  mediaDimensions,
+  fit = "contain",
+  className = "",
+}: SpatialOverlayCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerDims, setContainerDims] = useState<Dimensions>({ width: 960, height: 540 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setContainerDims({ width: rect.width, height: rect.height });
+      }
+    };
+    update();
+
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      aria-label="Live AR spatial annotations"
+    >
+      <svg
+        width={containerDims.width}
+        height={containerDims.height}
+        viewBox={`0 0 ${containerDims.width} ${containerDims.height}`}
+        className="h-full w-full"
+      >
+        <defs>
+          <marker
+            id="fixlens-arrow-cyan"
+            markerWidth="10"
+            markerHeight="10"
+            refX="7"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 8 3.5, 0 7" fill="#22D3EE" />
+          </marker>
+          <marker
+            id="fixlens-arrow-amber"
+            markerWidth="10"
+            markerHeight="10"
+            refX="7"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 8 3.5, 0 7" fill="#FBBF24" />
+          </marker>
+          <marker
+            id="fixlens-arrow-crimson"
+            markerWidth="10"
+            markerHeight="10"
+            refX="7"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 8 3.5, 0 7" fill="#F43F5E" />
+          </marker>
+        </defs>
+

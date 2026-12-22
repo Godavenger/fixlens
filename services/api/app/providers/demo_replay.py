@@ -242,3 +242,67 @@ class DeterministicDemoProvider(MultimodalProvider):
                 latency_ms=39.0,
             )
 
+        # Desktop HUD scenario default turn
+        if scenario == "desktop_hud" or any(k in lower for k in ("obs", "encoder", "proxy", "windows", "hud", "screen")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "I see your desktop screen. According to the Troubleshooting Playbook (p. 8), "
+                    "x264 software encoding is saturating CPU. Click the highlighted Output → Video Encoder dropdown "
+                    "and switch to Hardware NVENC H.264."
+                ),
+                annotations=[
+                    SpatialAnnotation(
+                        id="ann-hud-encoder",
+                        box_2d=(378, 448, 488, 922),
+                        label="Switch to Hardware NVENC H.264",
+                        kind="bbox",
+                        severity="info",
+                        stepIndex=0,
+                    ),
+                    SpatialAnnotation(
+                        id="ann-hud-arrow",
+                        box_2d=(310, 290, 420, 438),
+                        label="Click Dropdown",
+                        kind="arrow",
+                        severity="caution",
+                        stepIndex=0,
+                    ),
+                ],
+                citation=top_citation,
+                latency_ms=35.0,
+            )
+
+        # Default router hardware turn
+        cite_str = (
+            f" ({top_citation.manualTitle}, p. {top_citation.page})"
+            if top_citation
+            else " (NetCore AX6000 Manual, p. 11)"
+        )
+        return ProviderTurnResult(
+            spoken_reply=(
+                f"I see a blinking amber status LED — per the manual{cite_str}, that points to an unseated WAN uplink "
+                "or power rail drop. I've highlighted the Blue 2.5G WAN port in cyan and the 12V DC barrel jack in amber. "
+                "Firmly press the Ethernet cable into the Blue WAN port until it clicks, then tap 'Verify Step'."
+            ),
+            annotations=[
+                SpatialAnnotation(
+                    id="ann-wan-port",
+                    box_2d=(370, 200, 595, 360),
+                    label="Step 1: Blue 2.5G WAN Port",
+                    kind="bbox",
+                    severity="info",
+                    stepIndex=0,
+                ),
+                SpatialAnnotation(
+                    id="ann-dc-jack",
+                    box_2d=(420, 660, 565, 770),
+                    label="Check 12V 1.5A DC Plug",
+                    kind="bbox",
+                    severity="caution",
+                    stepIndex=1,
+                ),
+            ],
+            citation=top_citation,
+            latency_ms=41.0,
+        )
+

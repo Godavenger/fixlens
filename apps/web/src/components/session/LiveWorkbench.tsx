@@ -1074,3 +1074,93 @@ export function LiveWorkbench({
             </div>
           )}
 
+          {/* TAB 2: Manual & Docs RAG Vault */}
+          {rightTab === "manuals" && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
+              <label className="btn-tactile flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/50 bg-cyan-500/8 px-4 py-3 text-xs font-semibold text-[var(--accent-cyan)]">
+                <Upload className="h-4 w-4" />
+                {uploadingPdf ? "Indexing PDF Pages..." : "Upload Hardware / Software PDF Manual"}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={handlePdfUpload}
+                  className="hidden"
+                />
+              </label>
+
+              <form onSubmit={handleManualSearch} className="flex gap-1.5">
+                <input
+                  value={ragQuery}
+                  onChange={(e) => setRagQuery(e.target.value)}
+                  placeholder="Search manuals (e.g., blinking amber, NVENC)..."
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-cyan-400"
+                />
+                <button
+                  type="submit"
+                  className="btn-tactile rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </form>
+
+              {ragResults.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono-tech text-[10px] uppercase text-[var(--accent-cyan)]">
+                    Page-Cited RAG Hits
+                  </div>
+                  {ragResults.map((hit, i) => (
+                    <div
+                      key={`${hit.manualTitle}-${hit.page}-${i}`}
+                      className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-2.5 text-xs"
+                    >
+                      <div className="font-mono-tech text-[10px] font-bold text-[var(--accent-cyan)]">
+                        {hit.manualTitle} — Page {hit.page}
+                      </div>
+                      <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{hit.excerpt}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                  Indexed Manuals (Click to Ground AI)
+                </div>
+                {manuals.map((m) => {
+                  const selected = m.id === activeManualId;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => {
+                        setActiveManualId(m.id);
+                        sendWs({
+                          type: "session.config",
+                          provider,
+                          manualId: m.id,
+                          surface,
+                        });
+                      }}
+                      className={`btn-tactile w-full rounded-xl border p-3 text-left ${
+                        selected
+                          ? "border-cyan-400/60 bg-cyan-500/10"
+                          : "border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{m.title}</span>
+                        {selected && (
+                          <span className="rounded bg-cyan-400 px-1.5 py-0.5 font-mono-tech text-[9px] font-bold text-slate-950">
+                            ACTIVE
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                        {m.category} · {m.pageCount} pages · {m.chunkCount} indexed chunks
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+

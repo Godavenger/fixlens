@@ -26,3 +26,28 @@ create index if not exists manual_chunks_embedding_idx
   on public.manual_chunks
   using hnsw (embedding vector_cosine_ops);
 
+create table if not exists public.sessions (
+  id text primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  is_guest boolean not null default true,
+  title text not null,
+  device_mode text not null default 'web',
+  provider_mode text not null default 'gemini_live',
+  status text not null default 'active',
+  pairing_code text not null unique,
+  active_manual_id text references public.manuals(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.repair_steps (
+  id text primary key,
+  session_id text not null references public.sessions(id) on delete cascade,
+  step_index integer not null,
+  instruction text not null,
+  verification_criteria text not null,
+  status text not null default 'pending',
+  manual_citation jsonb,
+  verified_snapshot_url text,
+  updated_at timestamptz not null default now()
+);
+

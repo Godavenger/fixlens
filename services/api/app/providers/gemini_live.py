@@ -132,3 +132,41 @@ class GeminiLiveProvider(MultimodalProvider):
         latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         return _parse_structured_payload(response.text or "{}", citations, latency_ms)
 
+    async def analyze_turn(
+        self,
+        *,
+        user_text: str,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+        current_steps: list[RepairStep],
+        scenario: str,
+    ) -> ProviderTurnResult:
+        rag_block = "\n".join(
+            f"- [{c.manualTitle} p.{c.page}]: {c.excerpt}" for c in manual_citations
+        ) or "No manual excerpts matched."
+        step_block = "\n".join(
+            f"Step {s.index + 1} ({s.status}): {s.instruction}" for s in current_steps
+        )
+        prompt = (
+            f"Scenario: {scenario}\n"
+            f"Active Checklist:\n{step_block}\n\n"
+            f"Manual RAG Context:\n{rag_block}\n\n"
+            f"User says: {user_text}\n"
+            "Analyze the attached frame (if present) and respond with strict FixLens JSON."
+        )
+        return await self._call_gemini(prompt, frame_base64, manual_citations)
+
+    async def verify_step(
+        self,
+        *,
+        step: RepairStep,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+    ) -> ProviderTurnResult:
+        prompt = (
+            f"Verify Step {step.index + 1}: {step.instruction}\n"
+            f"Visual Verification Criteria: {step.verificationCriteria}\n"
+            f"If criteria are met in the frame, set verify_step_index = {step.index} "
+            "and highlight the verified area with a green/info annotation. Otherwise guide the correction."
+        )
+        return await self._call_gemini(prompt, frame_base64, manual_citations)

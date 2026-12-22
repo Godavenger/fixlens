@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+services/api/.venv/
+services/api/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Builds & Dist
+**/dist/
+**/dist-electron/
+apps/desktop/release/
+apps/android/android/app/build/
+apps/android/android/.gradle/
+
+# Env & Local Secrets
+.env
+.env.local
+services/api/.env
+apps/web/.env.local
+
+# Storage & Temp
+services/api/local_storage/
+*.log
+.DS_Store
+Thumbs.db

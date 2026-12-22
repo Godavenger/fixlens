@@ -98,3 +98,17 @@ as $$
   limit match_count;
 $$;
 
+-- Row Level Security supporting Guest Sessions + Optional Supabase Auth
+alter table public.manuals enable row level security;
+alter table public.manual_chunks enable row level security;
+alter table public.sessions enable row level security;
+alter table public.repair_steps enable row level security;
+alter table public.spatial_annotations enable row level security;
+alter table public.action_tickets enable row level security;
+
+create policy "Public read preseeded manuals" on public.manuals
+  for select using (true);
+create policy "Public read manual chunks" on public.manual_chunks
+  for select using (true);
+create policy "Guest or owner access sessions" on public.sessions
+  for all using (is_guest = true or auth.uid() = user_id);

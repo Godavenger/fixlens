@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  ManualCitation,
+  ManualSummary,
+  ProviderMode,
+  RepairStep,
+  SafetyAlert,
+  ServerToClientEvent,
+  SpatialAnnotation,
+  Surface,
+} from "@fixlens/shared";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Cpu,
+  Download,
+  ExternalLink,
+  FileText,
+  Flashlight,
+  Layers,
+  Mic,
+  MicOff,
+  Monitor,
+  Moon,
+  QrCode,
+  ScanEye,
+  Search,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Sun,
+  Upload,
+  Volume2,
+  VolumeX,
+  Wrench,
+} from "lucide-react";
+import {
+  exportSessionPdf,
+  fetchManuals,
+  getApiUrl,
+  getWsUrl,
+  quickDraftTicket,
+  quickLookupPart,
+  searchManuals,
+  uploadManualPdf,
+  type SessionRecordDto,
+} from "../../lib/api";
+import {
+  setLocalTorch,
+  speakAloud,
+  triggerLocalHaptic,
+} from "../../platform/bridge";
+import { SimulatedBenchView } from "../ar/SimulatedBenchView";
+import { SpatialOverlayCanvas } from "../ar/SpatialOverlayCanvas";
+import { QrHandoffModal } from "./QrHandoffModal";
+
+interface TranscriptItem {
+  id: string;
+  role: "user" | "assistant" | "system";
+  text: string;
+  citation?: ManualCitation;
+  timestampMs: number;
+}
+
+interface ProposedToolItem {
+  toolCallId: string;
+  name: "lookup_part" | "draft_support_ticket" | "export_pdf_report";
+  summary: string;
+  args: Record<string, unknown>;
+}
+
+interface CompletedToolItem {
+  toolCallId: string;
+  name: string;
+  result: Record<string, unknown>;
+}
+
+interface LiveWorkbenchProps {
+  session: SessionRecordDto;
+  surface: Surface;
+  role: "viewer" | "camera_source";
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
+  onExit: () => void;
+}
+
+type VideoSourceMode = "simulator" | "webcam" | "screen" | "remote";
+type RightTab = "guide" | "manuals" | "actions";
+
+export function LiveWorkbench({
+  session,
+  surface,
+  role,
+  theme,
+  onToggleTheme,
+  onExit,
+}: LiveWorkbenchProps) {
+  const wsRef = useRef<WebSocket | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const captureCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+
+  const [wsConnected, setWsConnected] = useState(false);
+  const [sessionTitle, setSessionTitle] = useState<string>(session.title);
+  const [provider, setProvider] = useState<ProviderMode>(session.provider);
+  const [latencyMs, setLatencyMs] = useState<number>(38);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [scenario, setScenario] = useState<string>(session.scenario || "router_hardware");
+  const [steps, setSteps] = useState<RepairStep[]>(session.steps);
+  const [annotations, setAnnotations] = useState<SpatialAnnotation[]>([]);
+  const [safetyAlert, setSafetyAlert] = useState<SafetyAlert | null>(null);
+  const [connectedDevices, setConnectedDevices] = useState<
+    Array<{ clientId: string; surface: string; role: string }>
+  >([]);
+
+  const [transcript, setTranscript] = useState<TranscriptItem[]>([
+    {
+      id: "welcome-1",
+      role: "assistant",
+      text:
+        role === "camera_source"
+          ? "Android / Mobile Camera paired! Point your rear camera at the hardware — Desktop and AI are receiving your live feed."
+          : "FixLens visual copilot online. Point your camera, share your desktop screen, or tap a quick diagnostic trigger below to see live spatial AR guidance.",
+      timestampMs: Date.now(),
+    },
+  ]);
+
+  const [inputText, setInputText] = useState("");
+  const [sourceMode, setSourceMode] = useState<VideoSourceMode>(
+    role === "camera_source" ? "webcam" : "simulator"
+  );
+  const [remotePreviewFrame, setRemotePreviewFrame] = useState<{
+    dataUrl: string;
+    width: number;
+    height: number;
+    fromSurface: string;
+  } | null>(null);
+  const [mediaDims, setMediaDims] = useState({ width: 1000, height: 562 });
+
+  const [torchOn, setTorchOn] = useState(false);
+  const [hudEnabled, setHudEnabled] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<RightTab>("guide");
+
+  // Manual Vault state
+  const [manuals, setManuals] = useState<ManualSummary[]>([]);
+  const [activeManualId, setActiveManualId] = useState<string | undefined>(session.activeManualId);
+  const [ragQuery, setRagQuery] = useState("");
+  const [ragResults, setRagResults] = useState<ManualCitation[]>([]);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+
+  // Actions & Export state
+  const [pendingTools, setPendingTools] = useState<ProposedToolItem[]>([]);
+  const [completedTools, setCompletedTools] = useState<CompletedToolItem[]>([]);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  const sendWs = useCallback((payload: Record<string, unknown>) => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    }
+  }, []);
+
+  // Load manuals on mount
+  useEffect(() => {
+    fetchManuals().then(setManuals).catch(() => {});
+  }, []);
+
+  // Keep latest AI transcript message visible
+  useEffect(() => {
+    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [transcript]);
+
+  // Push live annotations to Electron transparent overlay HUD if running on Desktop
+  useEffect(() => {
+    if (!window.fixlensDesktop || !hudEnabled) return;
+    const activeStep = steps.find((s) => s.status === "active");
+    window.fixlensDesktop.pushHudState({
+      annotations,
+      safetyAlert,
+      activeStepLabel: activeStep
+        ? `Step ${activeStep.index + 1}: ${activeStep.instruction.slice(0, 62)}...`
+        : "FixLens Desktop AR HUD Active",
+    });
+  }, [annotations, safetyAlert, steps, hudEnabled]);
+

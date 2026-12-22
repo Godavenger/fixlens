@@ -297,3 +297,86 @@ class SessionHub:
                 },
             )
 
+    async def handle_client_event(
+        self,
+        session_id: str,
+        client: ActiveClient,
+        event: dict[str, Any],
+    ) -> None:
+        room = self._rooms.get(session_id)
+        if not room:
+            return
+        etype = event.get("type")
+
+        if etype == "session.config":
+            new_provider = event.get("provider", room.record.provider)
+            room.record.provider = new_provider
+            if event.get("manualId"):
+                room.record.activeManualId = event["manualId"]
+            if event.get("scenario"):
+                room.record.scenario = event["scenario"]
+                room.record.steps = build_scenario_steps(room.record.scenario)
+                room.record.annotations = []
+            await self.broadcast_state(session_id)
+            return
+
+        if etype == "media.frame":
+            data_b64 = event.get("dataBase64", "")
+            if data_b64:
+                room.latest_frame_b64 = data_b64
+                now = time.perf_counter() * 1000
+                if now - room.last_frame_relay_ms >= 200:
+                    room.last_frame_relay_ms = now
+                    await self.broadcast(
+                        session_id,
+                        {
+                            "type": "media.preview_frame",
+                            "fromSurface": client.surface,
+                            "timestampMs": event.get("timestampMs", int(time.time() * 1000)),
+                            "dataBase64": data_b64,
+                            "width": event.get("width", 640),
+                            "height": event.get("height", 360),
+                        },
+                        exclude_client_id=client.client_id,
+                    )
+            return
+
+        if etype == "device.command":
+            await self.broadcast(
+                session_id,
+                {
+                    "type": "device.command_relay",
+                    "action": event.get("action", "toggle_torch"),
+                    "value": event.get("value"),
+                    "origin": client.surface,
+                },
+                exclude_client_id=client.client_id,
+            )
+            return
+
+        if etype == "safety.acknowledge":
+            room.record.safetyAlert = SafetyAlert(
+                active=False, hazard="", actionRequired=""
+            )
+            await self.broadcast(
+                session_id,
+                {
+                    "type": "safety.alert",
+                    "active": False,
+                    "hazard": "",
+                    "actionRequired": "",
+                },
+            )
+            await self.broadcast(
+                session_id,
+                {
+                    "type": "ai.transcript",
+                    "id": f"sys-{uuid.uuid4().hex[:6]}",
+                    "role": "system",
+                    "text": "Safety clearance confirmed by operator. Visual guidance resumed.",
+                    "final": True,
+                    "timestampMs": int(time.time() * 1000),
+                },
+            )
+            return
+

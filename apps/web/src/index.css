@@ -92,3 +92,56 @@ body.hud-transparent #root {
 }
 
 /* Subtle precision blueprint grid background */
+.workbench-grid {
+  background-image: linear-gradient(
+      to right,
+      var(--border-hairline) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* GPU-composited AR reticle pulse (transform + opacity only) */
+@keyframes reticlePulse {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.015);
+  }
+}
+
+.ar-reticle-pulse {
+  animation: reticlePulse 1.8s var(--ease-out-snappy) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-enter {
+  animation: modalEnter 200ms var(--ease-out-snappy) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-reticle-pulse,
+  .modal-enter {
+    animation: none !important;
+  }
+  .btn-tactile {
+    transition: opacity 120ms ease !important;
+  }
+}

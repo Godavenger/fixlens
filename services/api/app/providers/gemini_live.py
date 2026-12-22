@@ -80,3 +80,55 @@ def _parse_structured_payload(
     )
 
 
+class GeminiLiveProvider(MultimodalProvider):
+    """Cloud primary provider backed by Google GenAI SDK (Gemini Vision & Multimodal Live)."""
+
+    mode = "gemini_live"
+
+    def __init__(self) -> None:
+        self._client = None
+        if settings.has_gemini_key:
+            try:
+                from google import genai  # type: ignore[import-untyped]
+
+                self._client = genai.Client(api_key=settings.gemini_api_key)
+            except Exception:
+                self._client = None
+
+    def is_ready(self) -> bool:
+        return self._client is not None
+
+    async def _call_gemini(
+        self,
+        prompt: str,
+        frame_base64: str | None,
+        citations: list[ManualCitation],
+    ) -> ProviderTurnResult:
+        if self._client is None:
+            raise RuntimeError("GEMINI_API_KEY not configured")
+
+        from google.genai import types  # type: ignore[import-untyped]
+
+        t0 = time.perf_counter()
+        parts: list[Any] = [types.Part.from_text(text=prompt)]
+        if frame_base64:
+            raw = frame_base64.split(",")[-1]
+            parts.append(
+                types.Part.from_bytes(
+                    data=base64.b64decode(raw),
+                    mime_type="image/jpeg",
+                )
+            )
+
+        response = await self._client.aio.models.generate_content(
+            model=settings.gemini_vision_model,
+            contents=[types.Content(role="user", parts=parts)],
+            config=types.GenerateContentConfig(
+                system_instruction=FIXLENS_SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                temperature=0.2,
+            ),
+        )
+        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+        return _parse_structured_payload(response.text or "{}", citations, latency_ms)
+

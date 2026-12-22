@@ -152,3 +152,65 @@ class ManualRAGService:
                 chunks=chunks,
             )
 
+    def list_manuals(self) -> list[ManualSummary]:
+        return [m.summary() for m in self._manuals.values()]
+
+    def get_manual(self, manual_id: str) -> IndexedManual | None:
+        return self._manuals.get(manual_id)
+
+    def ingest_pdf(
+        self,
+        pdf_bytes: bytes,
+        title: str,
+        category: str = "Uploaded Manual",
+        manufacturer: str = "Custom Upload",
+    ) -> ManualSummary:
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        manual_id = f"manual-{uuid.uuid4().hex[:8]}"
+        chunks: list[ManualChunk] = []
+
+        for idx, page in enumerate(reader.pages, start=1):
+            raw_text = (page.extract_text() or "").strip()
+            if not raw_text:
+                continue
+            # Split into ~600 char overlapping chunks while preserving exact page number
+            step = 500
+            window = 600
+            for start in range(0, len(raw_text), step):
+                segment = raw_text[start : start + window].strip()
+                if segment:
+                    chunks.append(
+                        ManualChunk(
+                            manual_id=manual_id,
+                            manual_title=title,
+                            page=idx,
+                            content=segment,
+                            tokens=Counter(_tokenize(segment)),
+                        )
+                    )
+                if start + window >= len(raw_text):
+                    break
+
+        if not chunks:
+            chunks.append(
+                ManualChunk(
+                    manual_id=manual_id,
+                    manual_title=title,
+                    page=1,
+                    content=f"Uploaded PDF manual '{title}' (image-only PDF — ready for visual inspection).",
+                    tokens=Counter(_tokenize(title)),
+                )
+            )
+
+        indexed = IndexedManual(
+            id=manual_id,
+            title=title,
+            category=category,
+            manufacturer=manufacturer,
+            page_count=max(1, len(reader.pages)),
+            is_preseeded=False,
+            chunks=chunks,
+        )
+        self._manuals[manual_id] = indexed
+        return indexed.summary()
+

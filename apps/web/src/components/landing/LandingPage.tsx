@@ -109,3 +109,46 @@ export function LandingPage({
               <strong>Local Offline Ollama</strong>.
             </p>
 
+            {/* Primary 1-Click Guest Demo CTAs */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                disabled={launching}
+                onClick={() => onLaunchDemo("router_hardware")}
+                className="btn-tactile inline-flex items-center gap-2.5 rounded-xl bg-cyan-400 px-5 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:bg-cyan-300 disabled:opacity-60"
+              >
+                <Smartphone className="h-4 w-4" />
+                {launching ? "Starting Session..." : "Launch Hardware Repair Demo"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <button
+                disabled={launching}
+                onClick={() => onLaunchDemo("desktop_hud")}
+                className="btn-tactile inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3.5 text-sm font-semibold hover:bg-[var(--bg-elevated)] disabled:opacity-60"
+              >
+                <Monitor className="h-4 w-4 text-[var(--accent-cyan)]" />
+                Launch Desktop HUD Demo
+              </button>
+            </div>
+
+            {/* Quick Pair with Pairing Code */}
+            <form
+              onSubmit={handleJoinSubmit}
+              className="flex max-w-md items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5"
+            >
+              <input
+                value={joinInput}
+                onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                placeholder="Have a 6-digit QR pairing code?"
+                maxLength={8}
+                className="w-full bg-transparent px-3 py-2 font-mono-tech text-xs tracking-widest outline-none placeholder:tracking-normal placeholder:text-[var(--text-muted)]"
+              />
+              <button
+                type="submit"
+                className="btn-tactile shrink-0 rounded-lg bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold hover:border-cyan-400"
+              >
+                Join as Camera
+              </button>
+            </form>
+          </div>
+

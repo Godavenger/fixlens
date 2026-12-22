@@ -48,3 +48,55 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
+function ensureHudWindow(): BrowserWindow {
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    return hudWindow;
+  }
+
+  const { bounds } = screen.getPrimaryDisplay();
+  const hud = new BrowserWindow({
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    movable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  // Always float above other desktop apps while passing clicks cleanly through to them
+  hud.setAlwaysOnTop(true, "screen-saver");
+  hud.setIgnoreMouseEvents(true, { forward: true });
+  hud.loadURL(resolveAppUrl("#/hud-overlay"));
+  hud.on("closed", () => {
+    hudWindow = null;
+  });
+
+  hudWindow = hud;
+  return hud;
+}
+
+function toggleHudOverlay(forceState?: boolean): boolean {
+  const currentlyVisible = Boolean(hudWindow && !hudWindow.isDestroyed() && hudWindow.isVisible());
+  const next = forceState ?? !currentlyVisible;
+
+  if (next) {
+    const hud = ensureHudWindow();
+    hud.showInactive();
+    return true;
+  }
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    hudWindow.hide();
+  }
+  return false;
+}
+

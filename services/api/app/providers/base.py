@@ -32,3 +32,41 @@ STRICT RULES:
 """
 
 
+@dataclass
+class ProviderTurnResult:
+    spoken_reply: str
+    annotations: list[SpatialAnnotation] = field(default_factory=list)
+    safety_alert: SafetyAlert | None = None
+    updated_steps: list[RepairStep] | None = None
+    verify_step_index: int | None = None
+    citation: ManualCitation | None = None
+    proposed_tool: dict[str, Any] | None = None
+    device_command: dict[str, Any] | None = None
+    latency_ms: float = 0.0
+    fallback_reason: str | None = None
+
+
+class MultimodalProvider(ABC):
+    mode: ProviderMode
+
+    @abstractmethod
+    async def analyze_turn(
+        self,
+        *,
+        user_text: str,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+        current_steps: list[RepairStep],
+        scenario: str,
+    ) -> ProviderTurnResult:
+        """Processes a multimodal turn (text/voice transcript + latest frame + RAG context)."""
+
+    @abstractmethod
+    async def verify_step(
+        self,
+        *,
+        step: RepairStep,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+    ) -> ProviderTurnResult:
+        """Visually checks whether the active repair step criteria are satisfied."""

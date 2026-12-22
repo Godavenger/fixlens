@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Precision HUD Dark Palette (Default for Live Workbench) */
+  --bg-canvas: #080b10;
+  --bg-surface: #0f141d;
+  --bg-elevated: #151c28;
+  --bg-subtle: rgba(255, 255, 255, 0.04);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent-cyan: #22d3ee;
+  --accent-emerald: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-crimson: #f43f5e;
+}
+

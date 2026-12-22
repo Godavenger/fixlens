@@ -96,3 +96,60 @@ async def upload_manual(
         raise HTTPException(status_code=422, detail=f"Failed to parse PDF manual: {exc}") from exc
 
 
+@app.post("/api/sessions", response_model=SessionRecord)
+async def create_session(req: CreateSessionRequest) -> SessionRecord:
+    return session_hub.create_session(req)
+
+
+@app.get("/api/sessions", response_model=list[SessionRecord])
+async def list_sessions() -> list[SessionRecord]:
+    return session_hub.list_sessions()
+
+
+@app.post("/api/sessions/join", response_model=SessionRecord)
+async def join_session(req: JoinSessionRequest) -> SessionRecord:
+    record = session_hub.resolve_pairing_code(req.pairingCode)
+    if not record:
+        raise HTTPException(status_code=404, detail="Pairing code not found or expired.")
+    return record
+
+
+@app.get("/api/sessions/{session_id}", response_model=SessionRecord)
+async def get_session(session_id: str) -> SessionRecord:
+    record = session_hub.get_session(session_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return record
+
+
+@app.post("/api/sessions/{session_id}/tools/lookup-part")
+async def api_lookup_part(session_id: str, part_query: str = Query(..., min_length=2)) -> dict:
+    record = session_hub.get_session(session_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    result = lookup_part(part_query, record.title)
+    record.tickets.append(result)
+    return result
+
+
+@app.post("/api/sessions/{session_id}/tools/draft-ticket")
+async def api_draft_ticket(
+    session_id: str, issue_summary: str = Query(default="Hardware diagnostic escalation")
+) -> dict:
+    room = session_hub.get_room(session_id)
+    if not room:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    ticket = draft_support_ticket(room.record, issue_summary, room.latest_frame_b64)
+    room.record.tickets.append(ticket)
+    return ticket
+
+
+@app.post("/api/sessions/{session_id}/report")
+async def api_export_report(session_id: str) -> dict[str, str]:
+    room = session_hub.get_room(session_id)
+    if not room:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    _, pdf_url = export_pdf_report(room.record, room.latest_frame_b64)
+    return {"pdfUrl": pdf_url, "sessionId": session_id}
+
+

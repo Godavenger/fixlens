@@ -115,3 +115,95 @@ export function SpatialOverlayCanvas({
                 : ann.severity === "caution"
                   ? "url(#fixlens-arrow-amber)"
                   : "url(#fixlens-arrow-cyan)";
+            return (
+              <g key={ann.id} className="ar-reticle-pulse">
+                <line
+                  x1={rect.x}
+                  y1={rect.y}
+                  x2={rect.x + rect.width}
+                  y2={rect.y + rect.height}
+                  stroke={palette.stroke}
+                  strokeWidth={3}
+                  strokeDasharray="6 4"
+                  markerEnd={markerId}
+                />
+                <rect
+                  x={labelX}
+                  y={Math.max(8, rect.y - 24)}
+                  width={estBadgeWidth}
+                  height={22}
+                  rx={5}
+                  fill={palette.badgeBg}
+                />
+                <text
+                  x={labelX + 9}
+                  y={Math.max(8, rect.y - 24) + 15}
+                  fill={palette.badgeText}
+                  fontSize="11"
+                  fontWeight="700"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {ann.label}
+                </text>
+              </g>
+            );
+          }
+
+          return (
+            <g key={ann.id} className="ar-reticle-pulse">
+              {/* Soft translucent region fill */}
+              <rect
+                x={rect.x}
+                y={rect.y}
+                width={rect.width}
+                height={rect.height}
+                rx={6}
+                fill={palette.fill}
+                stroke={palette.stroke}
+                strokeWidth={ann.kind === "hazard" ? 2.5 : 1.5}
+                strokeDasharray={ann.kind === "hazard" ? "7 4" : undefined}
+              />
+
+              {/* Precision corner targeting brackets */}
+              <path
+                d={`
+                  M ${rect.x} ${rect.y + corner} L ${rect.x} ${rect.y} L ${rect.x + corner} ${rect.y}
+                  M ${rect.x + rect.width - corner} ${rect.y} L ${rect.x + rect.width} ${rect.y} L ${rect.x + rect.width} ${rect.y + corner}
+                  M ${rect.x + rect.width} ${rect.y + rect.height - corner} L ${rect.x + rect.width} ${rect.y + rect.height} L ${rect.x + rect.width - corner} ${rect.y + rect.height}
+                  M ${rect.x + corner} ${rect.y + rect.height} L ${rect.x} ${rect.y + rect.height} L ${rect.x} ${rect.y + rect.height - corner}
+                `}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+
+              {/* Center crosshair dot */}
+              <circle cx={rect.centerX} cy={rect.centerY} r={3} fill={palette.stroke} />
+
+              {/* High-contrast callout pill */}
+              <rect
+                x={labelX}
+                y={labelY}
+                width={estBadgeWidth}
+                height={22}
+                rx={5}
+                fill={palette.badgeBg}
+              />
+              <text
+                x={labelX + 9}
+                y={labelY + 15}
+                fill={palette.badgeText}
+                fontSize="11"
+                fontWeight="700"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {ann.stepIndex !== undefined ? `[S${ann.stepIndex + 1}] ${ann.label}` : ann.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

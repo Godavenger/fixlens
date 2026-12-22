@@ -511,3 +511,160 @@ export function LiveWorkbench({
     }
   };
 
+  const handleQuickExportPdf = async () => {
+    setBusyAction("pdf");
+    try {
+      const res = await exportSessionPdf(session.sessionId);
+      setCompletedTools((prev) => [
+        { toolCallId: `pdf-${Date.now()}`, name: "export_pdf_report", result: res },
+        ...prev,
+      ]);
+      setRightTab("actions");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleQuickTicket = async () => {
+    setBusyAction("ticket");
+    try {
+      const res = await quickDraftTicket(
+        session.sessionId,
+        `${session.title} — Annotated Escalation`
+      );
+      setCompletedTools((prev) => [
+        { toolCallId: `tkt-${Date.now()}`, name: "draft_support_ticket", result: res },
+        ...prev,
+      ]);
+      setRightTab("actions");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleQuickPart = async () => {
+    setBusyAction("part");
+    try {
+      const res = await quickLookupPart(
+        session.sessionId,
+        "12V 1.5A DC Barrel Power Adapter 5.5x2.1mm"
+      );
+      setCompletedTools((prev) => [
+        { toolCallId: `prt-${Date.now()}`, name: "lookup_part", result: res },
+        ...prev,
+      ]);
+      setRightTab("actions");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const stepZeroVerified = useMemo(
+    () => steps.some((s) => s.index === 0 && s.status === "verified"),
+    [steps]
+  );
+
+  const verifiedCount = useMemo(
+    () => steps.filter((s) => s.status === "verified").length,
+    [steps]
+  );
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Precision Top Telemetry Header */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onExit}
+            className="btn-tactile rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            title="Back to Home"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="flex items-center gap-2">
+            <ScanEye className="h-5 w-5 text-[var(--accent-cyan)]" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-display text-sm font-bold">{sessionTitle}</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono-tech text-[10px] font-semibold ${
+                    wsConnected
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : "bg-amber-500/15 text-amber-400"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      wsConnected ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                  />
+                  {wsConnected ? `SYNC · ${latencyMs}ms` : "CONNECTING"}
+                </span>
+              </div>
+              <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                ID: {session.sessionId} · CODE: {session.pairingCode} · {connectedDevices.length || 1} DEVICE(S)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Provider Switcher + Theme + QR Pair */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 font-mono-tech text-[11px]">
+            {(
+              [
+                { id: "gemini_live", label: "Gemini Live" },
+                { id: "local_ollama", label: "Local Ollama" },
+                { id: "demo_replay", label: "Demo Replay" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => handleProviderChange(opt.id)}
+                className={`btn-tactile rounded-lg px-2.5 py-1 transition-colors ${
+                  provider === opt.id
+                    ? opt.id === "local_ollama"
+                      ? "bg-emerald-500/20 font-semibold text-emerald-400"
+                      : "bg-cyan-500/20 font-semibold text-[var(--accent-cyan)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => setQrOpen(true)}
+            className="btn-tactile flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-[var(--accent-cyan)]"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            <span>Pair Android</span>
+          </button>
+
+          <button
+            onClick={onToggleTheme}
+            className="btn-tactile rounded-lg border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)]"
+            title="Toggle Daylight / Precision Dark HUD theme"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Graceful Provider Failover Notice */}
+      {fallbackNotice && (
+        <div className="flex shrink-0 items-center justify-between border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 font-mono-tech text-[11px] text-amber-300">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            {fallbackNotice}
+          </span>
+          <button
+            onClick={() => setFallbackNotice(null)}
+            className="text-amber-200 underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+

@@ -71,3 +71,31 @@ class ProviderHealth(BaseModel):
     recommendedDefault: ProviderMode
 
 
+class CreateSessionRequest(BaseModel):
+    title: str = "Live Diagnostic Session"
+    surface: Surface = "web"
+    provider: ProviderMode = "demo_replay"
+    manualId: str | None = None
+    scenario: str | None = None
+    isGuest: bool = True
+
+
+class JoinSessionRequest(BaseModel):
+    pairingCode: str
+    surface: Surface = "android"
+    role: Literal["viewer", "camera_source"] = "camera_source"
+
+
+class SessionRecord(BaseModel):
+    sessionId: str
+    title: str
+    pairingCode: str
+    provider: ProviderMode
+    isGuest: bool = True
+    activeManualId: str | None = None
+    scenario: str = "router_hardware"
+    steps: list[RepairStep] = Field(default_factory=list)
+    annotations: list[SpatialAnnotation] = Field(default_factory=list)
+    safetyAlert: SafetyAlert | None = None
+    tickets: list[dict[str, Any]] = Field(default_factory=list)
+    createdAtMs: int

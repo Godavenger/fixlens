@@ -142,3 +142,33 @@ class DeterministicDemoProvider(MultimodalProvider):
                 latency_ms=42.0,
             )
 
+        # Flashlight / dark interior trigger
+        if any(k in lower for k in ("dark", "torch", "flashlight", "dim", "can't see")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "Lighting looks dim around the rear ports — I've switched on your Android camera flashlight "
+                    "and locked the targeting reticle onto the Blue 2.5G WAN port (Manual p. 4)."
+                ),
+                annotations=[
+                    SpatialAnnotation(
+                        id="ann-wan-torch",
+                        box_2d=(370, 200, 595, 360),
+                        label="Blue 2.5G WAN Port (Target)",
+                        kind="bbox",
+                        severity="info",
+                        stepIndex=0,
+                    ),
+                    SpatialAnnotation(
+                        id="ann-arrow-wan",
+                        box_2d=(220, 120, 365, 250),
+                        label="Seat Latch Here",
+                        kind="arrow",
+                        severity="caution",
+                        stepIndex=0,
+                    ),
+                ],
+                citation=top_citation,
+                device_command={"action": "toggle_torch", "value": True},
+                latency_ms=38.0,
+            )
+

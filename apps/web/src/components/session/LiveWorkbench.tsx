@@ -1164,3 +1164,210 @@ export function LiveWorkbench({
             </div>
           )}
 
+          {/* TAB 3: Agentic Post-Diagnosis Actions & PDF Export */}
+          {rightTab === "actions" && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
+              {/* 1-Click Direct Action Triggers */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  disabled={busyAction !== null}
+                  onClick={handleQuickPart}
+                  className="btn-tactile flex flex-col items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 text-[11px] font-semibold hover:border-cyan-400/50"
+                >
+                  <Wrench className="h-4 w-4 text-amber-400" />
+                  <span>{busyAction === "part" ? "..." : "Part Lookup"}</span>
+                </button>
+                <button
+                  disabled={busyAction !== null}
+                  onClick={handleQuickTicket}
+                  className="btn-tactile flex flex-col items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 text-[11px] font-semibold hover:border-cyan-400/50"
+                >
+                  <ClipboardCheck className="h-4 w-4 text-cyan-400" />
+                  <span>{busyAction === "ticket" ? "..." : "Draft Ticket"}</span>
+                </button>
+                <button
+                  disabled={busyAction !== null}
+                  onClick={handleQuickExportPdf}
+                  className="btn-tactile flex flex-col items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-2.5 text-[11px] font-semibold text-emerald-400"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>{busyAction === "pdf" ? "..." : "PDF Report"}</span>
+                </button>
+              </div>
+
+              {/* Pending AI Approvals */}
+              {pendingTools.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono-tech text-[10px] uppercase text-amber-400">
+                    Awaiting Your Approval
+                  </div>
+                  {pendingTools.map((tool) => (
+                    <div
+                      key={tool.toolCallId}
+                      className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 text-xs"
+                    >
+                      <div className="font-semibold">{tool.summary}</div>
+                      <div className="mt-2.5 flex gap-2">
+                        <button
+                          onClick={() =>
+                            sendWs({
+                              type: "tool.approve",
+                              toolCallId: tool.toolCallId,
+                              approved: true,
+                            })
+                          }
+                          className="btn-tactile rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-bold text-slate-950"
+                        >
+                          Approve & Execute
+                        </button>
+                        <button
+                          onClick={() =>
+                            sendWs({
+                              type: "tool.approve",
+                              toolCallId: tool.toolCallId,
+                              approved: false,
+                            })
+                          }
+                          className="btn-tactile rounded-lg border border-[var(--border-hairline)] px-3 py-1.5 text-[11px]"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Completed Tool Results */}
+              <div className="space-y-3">
+                {completedTools.length === 0 && pendingTools.length === 0 && (
+                  <p className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-center text-xs text-[var(--text-muted)]">
+                    Run a Part Lookup, Draft Warranty Ticket, or Export Daylight PDF Repair Report above (or ask FixLens AI during troubleshooting).
+                  </p>
+                )}
+
+                {completedTools.map((item) => {
+                  const res = item.result;
+                  if (res.dismissed) return null;
+
+                  if (item.name === "export_pdf_report" && typeof res.pdfUrl === "string") {
+                    return (
+                      <div
+                        key={item.toolCallId}
+                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-xs"
+                      >
+                        <div className="font-bold text-emerald-400">
+                          Daylight Repair Report PDF Ready
+                        </div>
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                          Includes annotated diagnostic evidence frame, verified step checklist, and manual page citations.
+                        </p>
+                        <a
+                          href={getApiUrl(res.pdfUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-tactile mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-400 px-3 py-1.5 text-[11px] font-bold text-slate-950"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download / Open PDF Report
+                        </a>
+                      </div>
+                    );
+                  }
+
+                  if (item.name === "draft_support_ticket") {
+                    const snapUrl = typeof res.snapshotUrl === "string" ? getApiUrl(res.snapshotUrl) : null;
+                    return (
+                      <div
+                        key={item.toolCallId}
+                        className="rounded-xl border border-cyan-500/35 bg-[var(--bg-canvas)] p-3.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono-tech text-[10px] font-bold text-[var(--accent-cyan)]">
+                            {String(res.ticketId ?? "TICKET")}
+                          </span>
+                          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono-tech text-[10px] text-cyan-300">
+                            {String(res.priority ?? "Normal")}
+                          </span>
+                        </div>
+                        <div className="mt-1 font-semibold">{String(res.title ?? "")}</div>
+                        {snapUrl && (
+                          <img
+                            src={snapUrl}
+                            alt="Annotated diagnostic evidence"
+                            className="mt-2.5 w-full rounded-lg border border-[var(--border-hairline)]"
+                          />
+                        )}
+                        <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-[var(--bg-elevated)] p-2 font-mono-tech text-[10px] whitespace-pre-wrap text-[var(--text-secondary)]">
+                          {String(res.markdown ?? "")}
+                        </pre>
+                      </div>
+                    );
+                  }
+
+                  if (item.name === "lookup_part") {
+                    const retailers = Array.isArray(res.retailers)
+                      ? (res.retailers as Array<{ name: string; url: string }>)
+                      : [];
+                    const specs = Array.isArray(res.specs) ? (res.specs as string[]) : [];
+                    return (
+                      <div
+                        key={item.toolCallId}
+                        className="rounded-xl border border-amber-400/35 bg-[var(--bg-canvas)] p-3.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono-tech text-[10px] font-bold text-amber-400">
+                            SKU: {String(res.sku ?? "")}
+                          </span>
+                          <span className="font-mono-tech text-[11px] font-bold text-emerald-400">
+                            {String(res.estimatedPrice ?? "")}
+                          </span>
+                        </div>
+                        <div className="mt-1 font-semibold">{String(res.query ?? "")}</div>
+                        <ul className="mt-2 space-y-1 text-[11px] text-[var(--text-secondary)]">
+                          {specs.map((sp) => (
+                            <li key={sp}>• {sp}</li>
+                          ))}
+                        </ul>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {retailers.map((r) => (
+                            <a
+                              key={r.name}
+                              href={r.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn-tactile inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-semibold hover:border-cyan-400"
+                            >
+                              {r.name}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Cross-Device Android QR Handoff Modal */}
+      <QrHandoffModal
+        open={qrOpen}
+        pairingCode={session.pairingCode}
+        sessionId={session.sessionId}
+        connectedDevices={connectedDevices}
+        torchOn={torchOn}
+        onClose={() => setQrOpen(false)}
+        onRemoteTorch={handleToggleTorch}
+        onRemoteVibrate={() =>
+          sendWs({ type: "device.command", target: "all", action: "vibrate", value: true })
+        }
+      />
+    </div>
+  );
+}

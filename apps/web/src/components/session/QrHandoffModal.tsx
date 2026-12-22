@@ -85,3 +85,67 @@ export function QrHandoffModal({
           )}
         </div>
 
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-4 py-3">
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              6-Digit Pairing Code
+            </div>
+            <div className="font-mono-tech text-xl font-bold tracking-[0.22em] text-[var(--accent-cyan)]">
+              {pairingCode}
+            </div>
+          </div>
+          <button
+            onClick={copyCode}
+            className="btn-tactile flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[var(--text-secondary)]">Paired Devices ({connectedDevices.length})</span>
+            <span className={hasAndroid ? "font-mono-tech text-emerald-400" : "font-mono-tech text-amber-400"}>
+              {hasAndroid ? "● Camera Source Linked" : "○ Waiting for Android / 2nd Tab"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              onClick={() => onRemoteTorch(!torchOn)}
+              className={`btn-tactile flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold ${
+                torchOn
+                  ? "border-amber-400/60 bg-amber-400/15 text-amber-300"
+                  : "border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+              }`}
+            >
+              <Flashlight className="h-4 w-4" />
+              {torchOn ? "Torch: ON" : "Remote Torch"}
+            </button>
+            <button
+              onClick={onRemoteVibrate}
+              className="btn-tactile flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2.5 text-xs font-semibold"
+            >
+              <Vibrate className="h-4 w-4 text-cyan-400" />
+              Test Haptic Ping
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-4 text-[11px] leading-relaxed text-[var(--text-muted)]">
+          Tip: You can also test multi-device sync right on this machine by opening{" "}
+          <a
+            href={joinUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-[var(--accent-cyan)] underline"
+          >
+            the pairing link in a second browser tab
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  );
+}

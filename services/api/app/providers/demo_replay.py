@@ -98,3 +98,47 @@ def build_scenario_steps(scenario: str) -> list[RepairStep]:
     ]
 
 
+class DeterministicDemoProvider(MultimodalProvider):
+    """Bulletproof interactive replay & offline demo engine for hackathon judging and zero-key runs."""
+
+    mode = "demo_replay"
+
+    async def analyze_turn(
+        self,
+        *,
+        user_text: str,
+        frame_base64: str | None,
+        manual_citations: list[ManualCitation],
+        current_steps: list[RepairStep],
+        scenario: str,
+    ) -> ProviderTurnResult:
+        lower = user_text.lower()
+        top_citation = manual_citations[0] if manual_citations else None
+
+        # Safety guardrail showcase trigger
+        if any(k in lower for k in ("wire", "spark", "hazard", "exposed", "battery", "swollen", "hot", "safety")):
+            return ProviderTurnResult(
+                spoken_reply=(
+                    "STOP — Hazard detected! I spotted exposed conductor leads near the 12V power rail. "
+                    "Unplug the AC mains adapter immediately and clear your hands before we resume."
+                ),
+                annotations=[
+                    SpatialAnnotation(
+                        id=f"haz-{uuid.uuid4().hex[:5]}",
+                        box_2d=(420, 640, 680, 840),
+                        label="HAZARD: Exposed Live DC Lead",
+                        kind="hazard",
+                        severity="critical",
+                    )
+                ],
+                safety_alert=SafetyAlert(
+                    active=True,
+                    hazard="Exposed / damaged DC power conductor detected near rear chassis",
+                    actionRequired="Disconnect mains power at the wall outlet, then click 'Confirm Safe State' to resume.",
+                    box_2d=(420, 640, 680, 840),
+                ),
+                citation=top_citation,
+                device_command={"action": "vibrate", "value": True},
+                latency_ms=42.0,
+            )
+

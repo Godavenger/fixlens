@@ -888,3 +888,132 @@ export function LiveWorkbench({
           </div>
         </section>
 
+        {/* Right Side Workbench Drawer */}
+        <aside className="flex min-h-0 flex-col bg-[var(--bg-surface)] lg:col-span-5 xl:col-span-4">
+          {/* Tab Bar */}
+          <div className="grid shrink-0 grid-cols-3 border-b border-[var(--border-hairline)] p-1.5 text-xs font-semibold">
+            <button
+              onClick={() => setRightTab("guide")}
+              className={`btn-tactile flex items-center justify-center gap-1.5 rounded-lg py-2 ${
+                rightTab === "guide"
+                  ? "bg-[var(--bg-elevated)] text-[var(--accent-cyan)]"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Guide ({verifiedCount}/{steps.length})
+            </button>
+            <button
+              onClick={() => setRightTab("manuals")}
+              className={`btn-tactile flex items-center justify-center gap-1.5 rounded-lg py-2 ${
+                rightTab === "manuals"
+                  ? "bg-[var(--bg-elevated)] text-[var(--accent-cyan)]"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Manuals ({manuals.length})
+            </button>
+            <button
+              onClick={() => setRightTab("actions")}
+              className={`btn-tactile relative flex items-center justify-center gap-1.5 rounded-lg py-2 ${
+                rightTab === "actions"
+                  ? "bg-[var(--bg-elevated)] text-[var(--accent-cyan)]"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              <Wrench className="h-3.5 w-3.5" />
+              Actions
+              {pendingTools.length > 0 && (
+                <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 font-mono-tech text-[10px] font-bold text-slate-950">
+                  {pendingTools.length}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* TAB 1: Guided Visual Verification + Live Transcript */}
+          {rightTab === "guide" && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/* Step Verification Checklist */}
+              <div className="max-h-[50%] shrink-0 space-y-2 overflow-y-auto border-b border-[var(--border-hairline)] p-3 pb-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Visual Step Verification
+                  </span>
+                  <span className="font-mono-tech text-[10px] text-emerald-400">
+                    {verifiedCount} OF {steps.length} VERIFIED
+                  </span>
+                </div>
+
+                {steps.map((step) => {
+                  const isVerified = step.status === "verified";
+                  const isActive = step.status === "active" || step.status === "verifying";
+                  return (
+                    <div
+                      key={step.id}
+                      className={`rounded-xl border p-3 transition-colors ${
+                        isVerified
+                          ? "border-emerald-500/35 bg-emerald-500/8"
+                          : isActive
+                            ? "border-cyan-500/45 bg-cyan-500/8"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 opacity-80"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2">
+                          <span
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-tech text-[10px] font-bold ${
+                              isVerified
+                                ? "bg-emerald-400 text-slate-950"
+                                : isActive
+                                  ? "bg-cyan-400 text-slate-950"
+                                  : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            {isVerified ? "✓" : step.index + 1}
+                          </span>
+                          <div>
+                            <p className="text-xs font-semibold leading-snug">{step.instruction}</p>
+                            {step.manualCitation && (
+                              <span className="mt-1 inline-block rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--accent-cyan)]">
+                                Manual p. {step.manualCitation.page}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        {step.verifiedSnapshotUrl ? (
+                          <a
+                            href={getApiUrl(step.verifiedSnapshotUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-mono-tech text-[10px] text-emerald-400 underline"
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            View Verified Snapshot
+                          </a>
+                        ) : (
+                          <span className="text-[10px] text-[var(--text-muted)]">
+                            {step.verificationCriteria.slice(0, 52)}...
+                          </span>
+                        )}
+
+                        {!isVerified && (
+                          <button
+                            onClick={() =>
+                              sendWs({ type: "step.confirm_request", stepIndex: step.index })
+                            }
+                            className="btn-tactile shrink-0 rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+                          >
+                            {step.status === "verifying" ? "Checking..." : "Verify Visually"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+

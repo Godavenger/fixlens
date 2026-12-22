@@ -214,3 +214,52 @@ class ManualRAGService:
         self._manuals[manual_id] = indexed
         return indexed.summary()
 
+    def search(
+        self,
+        query: str,
+        manual_id: str | None = None,
+        top_k: int = 3,
+    ) -> list[ManualCitation]:
+        query_tokens = Counter(_tokenize(query))
+        if not query_tokens:
+            return []
+
+        pool: list[ManualChunk] = []
+        if manual_id and manual_id in self._manuals:
+            pool = self._manuals[manual_id].chunks
+        else:
+            for m in self._manuals.values():
+                pool.extend(m.chunks)
+
+        if not pool:
+            return []
+
+        q_norm = math.sqrt(sum(v * v for v in query_tokens.values()))
+        scored: list[tuple[float, ManualChunk]] = []
+
+        for chunk in pool:
+            if not chunk.tokens:
+                continue
+            dot = sum(query_tokens[t] * chunk.tokens.get(t, 0) for t in query_tokens)
+            if dot <= 0:
+                continue
+            c_norm = math.sqrt(sum(v * v for v in chunk.tokens.values()))
+            score = dot / (q_norm * c_norm) if c_norm else 0.0
+            scored.append((score, chunk))
+
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+        results: list[ManualCitation] = []
+        for _, chunk in scored[:top_k]:
+            excerpt = chunk.content if len(chunk.content) <= 220 else chunk.content[:217] + "..."
+            results.append(
+                ManualCitation(
+                    manualId=chunk.manual_id,
+                    manualTitle=chunk.manual_title,
+                    page=chunk.page,
+                    excerpt=excerpt,
+                )
+            )
+        return results
+
+
+manual_rag_service = ManualRAGService()

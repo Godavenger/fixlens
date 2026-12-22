@@ -51,3 +51,25 @@ create table if not exists public.repair_steps (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.spatial_annotations (
+  id text primary key,
+  session_id text not null references public.sessions(id) on delete cascade,
+  ymin integer not null,
+  xmin integer not null,
+  ymax integer not null,
+  xmax integer not null,
+  label text not null,
+  kind text not null default 'bbox',
+  severity text not null default 'info',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.action_tickets (
+  id uuid primary key default gen_random_uuid(),
+  session_id text not null references public.sessions(id) on delete cascade,
+  ticket_type text not null,
+  payload jsonb not null default '{}'::jsonb,
+  pdf_url text,
+  created_at timestamptz not null default now()
+);
+

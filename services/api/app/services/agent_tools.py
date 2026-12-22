@@ -189,3 +189,106 @@ def draft_support_ticket(
     }
 
 
+def export_pdf_report(
+    session: SessionRecord,
+    latest_frame_b64: str | None = None,
+) -> tuple[Path, str]:
+    """Builds a crisp Daylight-themed PDF Repair Report via ReportLab."""
+    filename = f"fixlens_report_{session.sessionId}_{uuid.uuid4().hex[:5]}.pdf"
+    out_path = settings.storage_dir / "reports" / filename
+
+    snapshot_path, _ = burn_annotations_onto_frame(
+        latest_frame_b64, session.annotations, session.sessionId
+    )
+
+    doc = SimpleDocTemplate(
+        str(out_path),
+        pagesize=letter,
+        leftMargin=0.7 * inch,
+        rightMargin=0.7 * inch,
+        topMargin=0.65 * inch,
+        bottomMargin=0.65 * inch,
+    )
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "FixLensTitle",
+        parent=styles["Heading1"],
+        fontSize=20,
+        textColor=colors.HexColor("#0F172A"),
+        spaceAfter=6,
+    )
+    sub_style = ParagraphStyle(
+        "FixLensSub",
+        parent=styles["Normal"],
+        fontSize=10,
+        textColor=colors.HexColor("#475569"),
+        spaceAfter=14,
+    )
+    section_style = ParagraphStyle(
+        "FixLensSection",
+        parent=styles["Heading2"],
+        fontSize=13,
+        textColor=colors.HexColor("#0E7490"),
+        spaceBefore=12,
+        spaceAfter=6,
+    )
+
+    story: list[Any] = [
+        Paragraph("FixLens — Visual Diagnostic & Repair Report", title_style),
+        Paragraph(
+            f"Session: <b>{session.title}</b> &nbsp;|&nbsp; ID: {session.sessionId} "
+            f"&nbsp;|&nbsp; Provider: {session.provider} &nbsp;|&nbsp; Pairing Code: {session.pairingCode}",
+            sub_style,
+        ),
+    ]
+
+    if snapshot_path.exists():
+        story.append(Paragraph("Annotated Diagnostic Snapshot", section_style))
+        story.append(RLImage(str(snapshot_path), width=6.6 * inch, height=3.7 * inch))
+        story.append(Spacer(1, 10))
+
+    story.append(Paragraph("Verified Step-by-Step Checklist", section_style))
+    table_data = [["#", "Instruction", "Status", "Manual Citation"]]
+    if session.steps:
+        for step in session.steps:
+            cite = (
+                f"p. {step.manualCitation.page} ({step.manualCitation.manualTitle[:28]}...)"
+                if step.manualCitation
+                else "Visual check"
+            )
+            table_data.append(
+                [
+                    str(step.index + 1),
+                    Paragraph(step.instruction, styles["Normal"]),
+                    step.status.upper(),
+                    Paragraph(cite, styles["Normal"]),
+                ]
+            )
+    else:
+        table_data.append(["-", "Initial diagnostic intake recorded.", "ACTIVE", "-"])
+
+    step_table = Table(table_data, colWidths=[0.4 * inch, 3.6 * inch, 1.0 * inch, 2.0 * inch])
+    step_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F172A")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, 0), 9),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                ("PADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    story.append(step_table)
+
+    if session.tickets:
+        story.append(Paragraph("Generated Escalations & Part Lookups", section_style))
+        for item in session.tickets[-4:]:
+            summary = item.get("title") or item.get("sku") or "Recorded Action"
+            story.append(Paragraph(f"• {summary}", styles["Normal"]))
+
+    doc.build(story)
+    return out_path, f"/api/artifacts/reports/{filename}"

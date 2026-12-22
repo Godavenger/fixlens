@@ -220,3 +220,21 @@ export const ServerToClientEventSchema = z.discriminatedUnion("type", [
 ]);
 export type ServerToClientEvent = z.infer<typeof ServerToClientEventSchema>;
 
+export interface ManualSummary {
+  id: string;
+  title: string;
+  category: string;
+  manufacturer: string;
+  pageCount: number;
+  chunkCount: number;
+  isPreseeded: boolean;
+}
+
+export interface ProviderHealth {
+  geminiConfigured: boolean;
+  ollamaReachable: boolean;
+  ollamaModels: string[];
+  whisperAvailable: boolean;
+  demoReplayReady: boolean;
+  recommendedDefault: ProviderMode;
+}

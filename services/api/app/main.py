@@ -153,3 +153,35 @@ async def api_export_report(session_id: str) -> dict[str, str]:
     return {"pdfUrl": pdf_url, "sessionId": session_id}
 
 
+@app.get("/api/artifacts/{kind}/{filename}")
+async def get_artifact(
+    kind: Literal["snapshots", "reports"],
+    filename: str,
+) -> FileResponse:
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename.")
+    target = settings.storage_dir / kind / filename
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Artifact not found.")
+    media_type = "application/pdf" if kind == "reports" else "image/png"
+    return FileResponse(path=target, media_type=media_type, filename=filename)
+
+
+@app.websocket("/ws/sessions/{session_id}")
+async def session_websocket(
+    websocket: WebSocket,
+    session_id: str,
+    surface: Surface = Query(default="web"),
+    role: Literal["viewer", "camera_source"] = Query(default="viewer"),
+) -> None:
+    await websocket.accept()
+    client = await session_hub.register_client(session_id, websocket, surface=surface, role=role)
+    try:
+        while True:
+            payload = await websocket.receive_json()
+            if isinstance(payload, dict):
+                await session_hub.handle_client_event(session_id, client, payload)
+    except WebSocketDisconnect:
+        await session_hub.unregister_client(session_id, client.client_id)
+    except Exception:
+        await session_hub.unregister_client(session_id, client.client_id)

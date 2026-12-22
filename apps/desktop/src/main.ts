@@ -100,3 +100,49 @@ function toggleHudOverlay(forceState?: boolean): boolean {
   return false;
 }
 
+app.whenReady().then(() => {
+  mainWindow = createMainWindow();
+
+  ipcMain.handle("fixlens:list-sources", async () => {
+    const sources = await desktopCapturer.getSources({
+      types: ["screen", "window"],
+      thumbnailSize: { width: 320, height: 180 },
+    });
+    return sources.map((src) => ({
+      id: src.id,
+      name: src.name,
+      thumbnailDataUrl: src.thumbnail.toDataURL(),
+    }));
+  });
+
+  ipcMain.handle("fixlens:toggle-hud", (_event, enabled: boolean) => {
+    return toggleHudOverlay(enabled);
+  });
+
+  ipcMain.on("fixlens:hud-state", (_event, payload) => {
+    if (hudWindow && !hudWindow.isDestroyed()) {
+      hudWindow.webContents.send("fixlens:hud-state-update", payload);
+    }
+  });
+
+  // Emergency & quick HUD toggle shortcut
+  globalShortcut.register("CommandOrControl+Shift+H", () => {
+    toggleHudOverlay();
+  });
+
+  app.on("activate", () => {
+    if (!mainWindow || BrowserWindow.getAllWindows().length === 0) {
+      mainWindow = createMainWindow();
+    }
+  });
+});
+
+app.on("will-quit", () => {
+  globalShortcut.unregisterAll();
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
